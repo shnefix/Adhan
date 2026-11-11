@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -142,6 +143,7 @@ class AlarmRingService : Service() {
             }
             mp.prepareAsync()
         } catch (e: Exception) {
+            Log.w(TAG, "Could not play alarm sound", e)
             releasePlayer()
             if (uriString != null && allowFallback) play(null, allowFallback = false)
         }
@@ -229,6 +231,7 @@ class AlarmRingService : Service() {
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_LOCATION = "extra_location"
         private const val EXTRA_REQUEST_CODE = "extra_request_code"
+        private const val TAG = "AlarmRingService"
         const val NOTIFICATION_ID = 4242
         private const val RING_TIMEOUT_MS = 5 * 60 * 1000L
         private const val OPEN_REQUEST_CODE = 3001
@@ -244,6 +247,7 @@ class AlarmRingService : Service() {
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
+                Log.w(TAG, "Foreground start refused", e)
                 // Android refused the foreground start: at least show the full-screen alert.
                 postFallbackNotification(context, title, locationName)
             }

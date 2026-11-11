@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +57,9 @@ fun NextPrayerCard(
     val shape = RoundedCornerShape(28.dp)
     val remainingTotal = remainingHours * 3600 + remainingMinutes * 60 + remainingSeconds
     val progress = elapsedFraction(nextPrayer, timetable, remainingTotal)
+    val tickMajorColor = TextTertiary.copy(alpha = 0.7f)
+    val ringBorderColor = NavyBorder
+    val ringProgressColor = GoldPrimary
 
     Box(
         modifier = modifier
@@ -78,7 +83,7 @@ fun NextPrayerCard(
                     val dx = cos(angle).toFloat()
                     val dy = sin(angle).toFloat()
                     drawLine(
-                        color = if (major) TextTertiary.copy(alpha = 0.7f) else NavyBorder,
+                        color = if (major) tickMajorColor else ringBorderColor,
                         start = Offset(c.x + dx * (outerR - len), c.y + dy * (outerR - len)),
                         end = Offset(c.x + dx * outerR, c.y + dy * outerR),
                         strokeWidth = 1.5.dp.toPx()
@@ -88,9 +93,9 @@ fun NextPrayerCard(
                 // Track + progress arc
                 val strokeW = 8.dp.toPx()
                 val ringR = outerR - 22.dp.toPx()
-                drawCircle(color = NavyBorder, radius = ringR, style = Stroke(strokeW))
+                drawCircle(color = ringBorderColor, radius = ringR, style = Stroke(strokeW))
                 drawArc(
-                    color = GoldPrimary,
+                    color = ringProgressColor,
                     startAngle = -90f,
                     sweepAngle = 360f * progress,
                     useCenter = false,
@@ -102,7 +107,7 @@ fun NextPrayerCard(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "NEXT PRAYER",
+                    text = stringResource(R.string.next_prayer),
                     style = MaterialTheme.typography.labelLarge,
                     color = TextSecondary,
                     fontSize = 10.sp,
@@ -153,7 +158,7 @@ fun NextPrayerCard(
                 }
                 if (isSampleData) {
                     Text(
-                        text = "SAMPLE",
+                        text = stringResource(R.string.sample),
                         style = MaterialTheme.typography.labelSmall,
                         color = OnGoldContainer,
                         fontSize = 9.sp,

@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.alarms
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
@@ -123,7 +125,7 @@ fun AlarmSoundDialog(
         modifier = Modifier.border(1.dp, NavyBorder, shape),
         title = {
             Text(
-                text = "Alarm sound",
+                text = stringResource(R.string.alarm_sound),
                 style = MaterialTheme.typography.titleLarge,
                 color = GoldPrimary,
                 fontWeight = FontWeight.Bold
@@ -137,14 +139,14 @@ fun AlarmSoundDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SoundRow(
-                    label = "Current",
+                    label = stringResource(R.string.current),
                     name = currentName ?: if (currentUriString == null) "Default alarm sound" else "Custom sound",
                     playing = preview.playing && pending == null,
                     onPreview = { preview.toggle(uriOf(currentUriString)) }
                 )
                 pending?.let { sound ->
                     SoundRow(
-                        label = "New",
+                        label = stringResource(R.string.str_new),
                         name = sound.name,
                         playing = preview.playing,
                         onPreview = { preview.toggle(uriOf(sound.uriString)) }
@@ -154,7 +156,7 @@ fun AlarmSoundDialog(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 if (importing) {
-                    Text("Importing…", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
 
                 Spacer(Modifier.height(4.dp))
@@ -173,17 +175,17 @@ fun AlarmSoundDialog(
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Device sounds", color = TextPrimary) }
+                ) { Text(stringResource(R.string.device_sounds), color = TextPrimary) }
                 OutlinedButton(
                     onClick = { filePicker.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Choose audio file", color = TextPrimary) }
+                ) { Text(stringResource(R.string.choose_audio_file), color = TextPrimary) }
                 OutlinedButton(
                     onClick = { setPending(PickedSound(null, "Default alarm sound")) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Restore default sound", color = TextPrimary) }
+                ) { Text(stringResource(R.string.restore_default_sound), color = TextPrimary) }
                 Text(
-                    text = "Previews play on the alarm volume.",
+                    text = stringResource(R.string.previews_play_on_the_alarm_volume),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -200,10 +202,10 @@ fun AlarmSoundDialog(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = NavyDark)
-            ) { Text("Use this sound", fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.use_this_sound), fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = dismiss) { Text("Cancel", color = TextSecondary) }
+            TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel), color = TextSecondary) }
         }
     )
 }

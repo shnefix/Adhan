@@ -99,8 +99,8 @@ class LocationsViewModel(
             return validation
         }
 
-        val lat = LocationValidator.parseCoordinate(input.latitude)!!
-        val lon = LocationValidator.parseCoordinate(input.longitude)!!
+        val lat = LocationValidator.parseCoordinate(input.latitude) ?: return validation
+        val lon = LocationValidator.parseCoordinate(input.longitude) ?: return validation
         val tz = input.timeZoneId.trim()
         val locName = input.name.trim()
         val adj = input.adjustments.map(LocationValidator::parseAdjustment)

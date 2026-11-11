@@ -18,12 +18,12 @@ val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     namespace = "com.example.prayeralarm"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.prayeralarm"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // Increase versionCode for every APK you share: phones only install an update
         // whose versionCode is higher than the installed one.
         versionCode = 2

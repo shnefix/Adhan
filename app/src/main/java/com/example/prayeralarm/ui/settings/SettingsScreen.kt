@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.settings
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -75,6 +77,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.example.prayeralarm.alarm.CountdownNotificationService
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
 import com.example.prayeralarm.domain.calendar.HijriDate
+import com.example.prayeralarm.data.preferences.ThemeMode
+import androidx.compose.material3.FilterChip
 import java.time.LocalDate
 import com.batoulapps.adhan.Madhab
 import com.example.prayeralarm.ui.alarms.AlarmPlanViewModel
@@ -115,6 +119,7 @@ fun SettingsScreen(
     val calculationMethod by viewModel.calculationMethod.collectAsState(initial = PrayerCalculationMethod.DEFAULT)
     val madhab by viewModel.madhab.collectAsState(initial = Madhab.SHAFI)
     val hijriAdjustment by viewModel.hijriAdjustment.collectAsState(initial = 0)
+    val themeMode by viewModel.themeMode.collectAsState(initial = ThemeMode.DARK)
     val planConfig by alarmPlanViewModel.config.collectAsState()
 
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -180,7 +185,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Settings",
+            text = stringResource(R.string.settings),
             style = MaterialTheme.typography.headlineLarge,
             fontFamily = FontFamily.Serif,
             color = GoldPrimary,
@@ -189,13 +194,13 @@ fun SettingsScreen(
         )
 
         // ---- Location ----
-        SectionLabel("Location")
+        SectionLabel(stringResource(R.string.location))
         SettingsCard {
             selectedLocation?.let { location ->
                 SettingsItem(
                     icon = Icons.Default.LocationOn,
-                    title = "Active location",
-                    subtitle = "Timezone: ${location.timeZoneId}",
+                    title = stringResource(R.string.active_location),
+                    subtitle = stringResource(R.string.timezone_value, location.timeZoneId),
                     onClick = onLocationChange
                 ) {
                     Text(
@@ -214,8 +219,8 @@ fun SettingsScreen(
             } ?: run {
                 SettingsItem(
                     icon = Icons.Default.LocationOff,
-                    title = "No active location",
-                    subtitle = "Select a location to see prayer times"
+                    title = stringResource(R.string.no_active_location),
+                    subtitle = stringResource(R.string.select_a_location_to_see_prayer)
                 ) {}
                 ActionButton("Select location", onLocationChange)
             }
@@ -223,7 +228,7 @@ fun SettingsScreen(
 
         // ---- Prayer calculation ----
         SectionLabel(
-            title = "Prayer calculation",
+            title = stringResource(R.string.prayer_calculation),
             description = "Convention used to compute prayer times."
         )
         SettingsCard {
@@ -237,7 +242,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Select calculation method",
+                        contentDescription = stringResource(R.string.select_calculation_method),
                         modifier = Modifier.size(28.dp),
                         tint = GoldPrimary
                     )
@@ -272,7 +277,7 @@ fun SettingsScreen(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(R.string.selected),
                                         tint = GoldPrimary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -288,9 +293,9 @@ fun SettingsScreen(
             }
         }
 
-        SectionLabel("Asr calculation", "Standard is used by Shafi'i, Maliki, and Hanbali. Hanafi gives a later Asr.")
+        SectionLabel(stringResource(R.string.asr_calculation), "Standard is used by Shafi'i, Maliki, and Hanbali. Hanafi gives a later Asr.")
         SettingsCard {
-            SettingsItem(icon = Icons.Default.WbSunny, title = "Hanafi Asr",
+            SettingsItem(icon = Icons.Default.WbSunny, title = stringResource(R.string.hanafi_asr),
                 subtitle = if (madhab == Madhab.HANAFI) "Shadow = 2× object height" else "Shadow = 1× object height") {
                 Switch(checked = madhab == Madhab.HANAFI,
                     onCheckedChange = { viewModel.setMadhab(if (it) Madhab.HANAFI else Madhab.SHAFI) },
@@ -299,11 +304,32 @@ fun SettingsScreen(
             }
         }
 
-        SectionLabel("Hijri date", "Shift the calculated date when your country announces the month a day earlier or later.")
+        SectionLabel(stringResource(R.string.appearance))
         SettingsCard {
             SettingsItem(
                 icon = Icons.Default.CalendarMonth,
-                title = "Date adjustment",
+                title = stringResource(R.string.theme),
+                subtitle = themeMode.label
+            ) {}
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemeMode.values().forEach { mode ->
+                    FilterChip(
+                        selected = mode == themeMode,
+                        onClick = { viewModel.setThemeMode(mode) },
+                        label = { Text(mode.label) }
+                    )
+                }
+            }
+        }
+
+        SectionLabel(stringResource(R.string.hijri_date), "Shift the calculated date when your country announces the month a day earlier or later. The date changes at midnight, not at Maghrib.")
+        SettingsCard {
+            SettingsItem(
+                icon = Icons.Default.CalendarMonth,
+                title = stringResource(R.string.date_adjustment),
                 subtitle = HijriDate.format(LocalDate.now(), hijriAdjustment)
             ) {
                 DayAdjuster(value = hijriAdjustment, onChange = viewModel::setHijriAdjustment)
@@ -311,11 +337,11 @@ fun SettingsScreen(
         }
 
         // ---- Fajr alarms (moved here from the Fajr Alarms screen) ----
-        SectionLabel(title = "Fajr alarms")
+        SectionLabel(title = stringResource(R.string.fajr_alarms))
         SettingsCard {
             SettingsItem(
                 icon = Icons.Default.NotificationsActive,
-                title = "Enabled",
+                title = stringResource(R.string.enabled),
                 subtitle = if (planConfig.enabled) {
                     "Alarms are active and will fire at the scheduled times."
                 } else {
@@ -348,7 +374,7 @@ fun SettingsScreen(
             ItemDivider()
             SettingsItem(
                 icon = Icons.Default.Info,
-                title = "Plan status",
+                title = stringResource(R.string.plan_status),
                 subtitle = if (planConfig.enabled) "The alarm plan is active." else "The alarm plan is disabled. No alarms will fire."
             ) {
                 StatusPill(
@@ -359,7 +385,7 @@ fun SettingsScreen(
             ItemDivider()
             SettingsItem(
                 icon = Icons.Default.Alarm,
-                title = "Exact alarms"
+                title = stringResource(R.string.exact_alarms)
             ) {
                 StatusPill(
                     text = if (exactAlarmAvailable) "Available" else "Permission required",
@@ -372,7 +398,7 @@ fun SettingsScreen(
             ItemDivider()
             SettingsItem(
                 icon = Icons.Default.BatteryAlert,
-                title = "Background running",
+                title = stringResource(R.string.background_running),
                 subtitle = if (batteryUnrestricted) {
                     "Adhan can keep running in the background."
                 } else {
@@ -390,11 +416,11 @@ fun SettingsScreen(
         }
 
         // ---- Notifications ----
-        SectionLabel(title = "Notifications")
+        SectionLabel(title = stringResource(R.string.notifications))
         SettingsCard {
             SettingsItem(
                 icon = if (notificationsGranted) Icons.Default.Notifications else Icons.Default.NotificationsOff,
-                title = "Notifications"
+                title = stringResource(R.string.notifications)
             ) {
                 StatusPill(
                     text = if (notificationsGranted) "Allowed" else "Permission required",

@@ -3,6 +3,7 @@ package com.example.prayeralarm.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.prayeralarm.data.preferences.ThemeMode
 import com.example.prayeralarm.data.preferences.UserPreferencesManager
 import com.example.prayeralarm.data.repository.LocationRepository
 import com.batoulapps.adhan.Madhab
@@ -34,6 +35,11 @@ class SettingsViewModel(
     val hijriAdjustment: Flow<Int> = preferencesManager?.hijriAdjustment ?: flowOf(0)
     fun setHijriAdjustment(days: Int) {
         preferencesManager?.let { viewModelScope.launch { it.setHijriAdjustment(days) } }
+    }
+
+    val themeMode: Flow<ThemeMode> = preferencesManager?.themeMode ?: flowOf(ThemeMode.DARK)
+    fun setThemeMode(mode: ThemeMode) {
+        preferencesManager?.let { viewModelScope.launch { it.setThemeMode(mode) } }
     }
 
     fun setMadhab(m: Madhab) { preferencesManager?.let { viewModelScope.launch { it.setMadhab(m) } } }

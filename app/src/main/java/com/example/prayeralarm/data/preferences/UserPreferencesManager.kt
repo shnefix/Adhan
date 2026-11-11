@@ -32,6 +32,7 @@ class UserPreferencesManager(private val context: Context) : LocationSelectionSt
         val KEY_SELECTED_LOCATION_ID = longPreferencesKey("selected_location_id")
         val KEY_CALCULATION_METHOD = stringPreferencesKey("calculation_method")
         private val KEY_ASR_MADHAB = stringPreferencesKey("asr_madhab")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_HIJRI_ADJUSTMENT = intPreferencesKey("hijri_adjustment_days")
 
         // Alarm settings. KEY_ALARM_ENABLED is unchanged so the master switch survives upgrade.
@@ -82,6 +83,16 @@ class UserPreferencesManager(private val context: Context) : LocationSelectionSt
 
     suspend fun setHijriAdjustment(days: Int) {
         context.dataStore.edit { it[KEY_HIJRI_ADJUSTMENT] = days }
+    }
+
+    /** Dark is the default so the app looks as it always has until the user changes it. */
+    val themeMode: Flow<ThemeMode> = prefsFlow.map { preferences ->
+        preferences[KEY_THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+            ?: ThemeMode.DARK
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[KEY_THEME_MODE] = mode.name }
     }
 
     // ---- Location selection ---------------------------------------------------------------
@@ -150,4 +161,9 @@ class UserPreferencesManager(private val context: Context) : LocationSelectionSt
     // Declared last: depends on calculationMethod and madhab being initialised.
     val calculationSettings: Flow<PrayerCalculationSettings> =
         combine(calculationMethod, madhab) { method, asr -> PrayerCalculationSettings(method, asr) }
+}
+
+/** Which colour theme the app uses. */
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"), DARK("Dark"), LIGHT("Light")
 }

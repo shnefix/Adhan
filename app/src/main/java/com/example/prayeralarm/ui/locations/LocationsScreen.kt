@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.locations
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,7 @@ fun LocationsScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "Add Location"
+                    contentDescription = stringResource(R.string.add_location)
                 )
             }
         },
@@ -98,7 +100,7 @@ fun LocationsScreen(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Text(
-                            text = "Saved Locations",
+                            text = stringResource(R.string.saved_locations),
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
@@ -170,7 +172,7 @@ private fun EmptyLocationsPlaceholder(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "No Locations Saved",
+                text = stringResource(R.string.no_locations_saved),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold

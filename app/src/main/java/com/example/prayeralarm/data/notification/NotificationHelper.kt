@@ -62,10 +62,14 @@ object NotificationHelper {
             return
         }
 
-        manager(appContext).notify(
-            NOTIFICATION_ID_NEXT_PRAYER,
-            buildNotification(appContext, nextPrayer.type.displayName, nextPrayer.time.format(timeFormatter), remainingMillis)
-        )
+        try {
+            manager(appContext).notify(
+                NOTIFICATION_ID_NEXT_PRAYER,
+                buildNotification(appContext, nextPrayer.type.displayName, nextPrayer.time.format(timeFormatter), remainingMillis)
+            )
+        } catch (e: SecurityException) {
+            // Permission revoked between the check above and the call; nothing to show.
+        }
     }
 
     /** Update the notification content (replaces the existing notification). */

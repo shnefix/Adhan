@@ -48,7 +48,9 @@ Free and open source. No login, no subscription, no ads.
   by Batoul Apps. Choose the method
   (Tunisia 18°/18° by default, Muslim World League, Egyptian, Karachi, Umm al-Qura, ISNA)
   and Shafi'i or Hanafi Asr.
-- **Next-prayer countdown** on the home screen, plus an optional notification, with the Hijri date.
+- **Next-prayer countdown** on the home screen (hours and minutes), plus an optional notification.
+- **Hijri date** calculated on the phone (Umm al-Qura), with a ±2 day adjustment in Settings for
+  countries that announce the month by moon sighting. It changes at midnight, not at Maghrib.
 - **Saved locations** (Mahdia, Ariana and Kelibia included). Add a new one by:
   - tapping **Use my current location** (one tap, approximate location is enough),
   - **searching a city** by name, or
@@ -63,12 +65,12 @@ Free and open source. No login, no subscription, no ads.
 
 ## Install
 
-1. Download the latest `Adhan-<version>.apk` (for example `Adhan-1.0.apk`) from the
+1. Download the latest `Adhan-<version>.apk` (for example `Adhan-1.1.apk`) from the
    [Releases page](https://github.com/shnefix/Adhan/releases).
 2. Open it on your phone. If asked, allow your browser or file manager to "install unknown apps".
 3. Open **Adhan**, pick or add your location, and turn on Fajr alarms if you want them.
 
-Requires Android 8.0 or newer.
+Requires Android 8.0 or newer. Dark theme by default, with System and Light options in Settings.
 
 ## Privacy
 

@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.alarms
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -75,22 +77,22 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 // Everything uses the app's navy/gold theme so this page matches the rest of the app.
-private val Bg = NavyDark
-private val CardBg = NavySurface
-private val CardBorder = NavyBorder
-private val ChipBorder = NavyBorder
-private val InsetBg = NavyInset
-private val Amber = GoldPrimary
-private val AmberSoft = GoldContainer
-private val OnAmber = OnGold
-private val TextMain = TextPrimary
-private val TextSoft = TextPrimary
-private val Muted = TextSecondary
-private val Dim = TextSecondary
-private val OnPill = GreenActive
-private val OnPillBg = GreenActiveContainer
-private val OffPill = TextSecondary
-private val OffPillBg = NavyCard
+private val Bg: Color @Composable get() = NavyDark
+private val CardBg: Color @Composable get() = NavySurface
+private val CardBorder: Color @Composable get() = NavyBorder
+private val ChipBorder: Color @Composable get() = NavyBorder
+private val InsetBg: Color @Composable get() = NavyInset
+private val Amber: Color @Composable get() = GoldPrimary
+private val AmberSoft: Color @Composable get() = GoldContainer
+private val OnAmber: Color @Composable get() = OnGold
+private val TextMain: Color @Composable get() = TextPrimary
+private val TextSoft: Color @Composable get() = TextPrimary
+private val Muted: Color @Composable get() = TextSecondary
+private val Dim: Color @Composable get() = TextSecondary
+private val OnPill: Color @Composable get() = GreenActive
+private val OnPillBg: Color @Composable get() = GreenActiveContainer
+private val OffPill: Color @Composable get() = TextSecondary
+private val OffPillBg: Color @Composable get() = NavyCard
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -133,13 +135,13 @@ fun AlarmPlanScreen(
         // ---- Header ----
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Fajr alarms",
+                text = stringResource(R.string.fajr_alarms),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
             Row {
-                Text(text = "Fajr today at ", fontSize = 15.sp, color = Muted)
+                Text(text = stringResource(R.string.fajr_today_at), fontSize = 15.sp, color = Muted)
                 Text(
                     text = fajrTime?.format(timeFormatter) ?: "--:--",
                     fontSize = 15.sp,
@@ -153,7 +155,7 @@ fun AlarmPlanScreen(
         Card {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Fajr alarm", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(stringResource(R.string.fajr_alarm), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     Text(
                         text = when {
                             !config.enabled -> "Off. No alarm will ring."
@@ -206,14 +208,14 @@ fun AlarmPlanScreen(
 
         // ---- Before Fajr ----
         ModeCard(
-            title = "Before Fajr",
-            subtitle = "Wake up shortly before Fajr",
+            title = stringResource(R.string.before_fajr),
+            subtitle = stringResource(R.string.wake_up_shortly_before_fajr),
             modeEnabled = config.beforeFajrEnabled,
             alarmsOn = config.enabled,
             onToggle = { viewModel.setModeEnabled(FajrAlarmMode.BEFORE_FAJR, it) }
         ) {
             MinutesSection(
-                title = "Minutes before Fajr",
+                title = stringResource(R.string.minutes_before_fajr),
                 mode = FajrAlarmMode.BEFORE_FAJR,
                 minutes = config.beforeFajrMinutes,
                 step = 1,
@@ -225,14 +227,14 @@ fun AlarmPlanScreen(
 
         // ---- Qiyam Al-Layl ----
         ModeCard(
-            title = "Qiyam Al-Layl",
-            subtitle = "Wake in the night for Qiyam",
+            title = stringResource(R.string.qiyam_al_layl),
+            subtitle = stringResource(R.string.wake_in_the_night_for_qiyam),
             modeEnabled = config.qiyamEnabled,
             alarmsOn = config.enabled,
             onToggle = { viewModel.setModeEnabled(FajrAlarmMode.QIYAM_AL_LAYL, it) }
         ) {
             MinutesSection(
-                title = "Minutes before Fajr",
+                title = stringResource(R.string.minutes_before_fajr),
                 mode = FajrAlarmMode.QIYAM_AL_LAYL,
                 minutes = config.qiyamMinutes,
                 step = 5,
@@ -244,20 +246,20 @@ fun AlarmPlanScreen(
 
         // ---- Before & After Fajr ----
         ModeCard(
-            title = "Before & After Fajr",
-            subtitle = "Alarms around Fajr, one minute apart",
+            title = stringResource(R.string.before_after_fajr),
+            subtitle = stringResource(R.string.alarms_around_fajr_one_minute_apart),
             modeEnabled = config.aroundEnabled,
             alarmsOn = config.enabled,
             onToggle = { viewModel.setModeEnabled(FajrAlarmMode.AROUND_FAJR, it) }
         ) {
             StepperRow(
-                title = "Alarms before Fajr",
+                title = stringResource(R.string.alarms_before_fajr),
                 value = config.aroundBefore,
                 range = 0..FajrAlarmMode.MAX_COUNT,
                 onChange = { viewModel.setAroundCounts(before = it) }
             )
             StepperRow(
-                title = "Alarms after Fajr",
+                title = stringResource(R.string.alarms_after_fajr),
                 value = config.aroundAfter,
                 range = 0..FajrAlarmMode.MAX_COUNT,
                 onChange = { viewModel.setAroundCounts(after = it) }
@@ -271,7 +273,7 @@ fun AlarmPlanScreen(
         }
 
         Text(
-            text = "Only one mode is active at a time. Turning one on turns the others off. " +
+            text = stringResource(R.string.only_one_mode_is_active_at) +
                 "Tap Stop on the alarm screen to cancel the rest of that day's alarms.",
             fontSize = 13.sp,
             color = Dim,
@@ -282,7 +284,7 @@ fun AlarmPlanScreen(
         Card {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Alarm sound", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(stringResource(R.string.alarm_sound), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     Text(
                         text = config.soundName
                             ?: if (config.soundUri == null) "Default alarm sound" else "Custom sound",
@@ -300,12 +302,12 @@ fun AlarmPlanScreen(
                         .padding(horizontal = 20.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Change", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = OnAmber)
+                    Text(stringResource(R.string.change), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = OnAmber)
                 }
             }
         }
         Text(
-            text = "The alarm plays on the alarm volume and follows your Do Not Disturb settings for alarms. " +
+            text = stringResource(R.string.the_alarm_plays_on_the_alarm) +
                 "Some phones also need battery restrictions removed for this app.",
             fontSize = 13.sp,
             color = Dim,
@@ -374,7 +376,7 @@ private fun MinutesSection(
             label = { "$it min" },
             onClick = onMinutes
         )
-        Text("Anywhere from ${mode.minMinutes} to ${mode.maxMinutes} minutes", fontSize = 13.sp, color = Dim)
+        Text(stringResource(R.string.anywhere_from_to_minutes, mode.minMinutes, mode.maxMinutes), fontSize = 13.sp, color = Dim)
     }
 }
 
@@ -389,7 +391,7 @@ private fun CountSection(count: Int, onCount: (Int) -> Unit) {
             label = { it.toString() },
             onClick = onCount
         )
-        Text("Up to ${FajrAlarmMode.MAX_COUNT} alarms, one minute apart", fontSize = 13.sp, color = Dim)
+        Text(stringResource(R.string.up_to_alarms_one_minute_apart, FajrAlarmMode.MAX_COUNT), fontSize = 13.sp, color = Dim)
     }
 }
 
@@ -412,7 +414,7 @@ private fun RingsAt(config: AlarmPlanConfig, mode: FajrAlarmMode, date: LocalDat
             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("RINGS AT", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = Muted)
+        Text(stringResource(R.string.rings_at), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = Muted)
         if (times.isEmpty()) {
             Text("--:--", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Amber)
         } else {
@@ -439,7 +441,7 @@ private fun RingsAt(config: AlarmPlanConfig, mode: FajrAlarmMode, date: LocalDat
                 }
             }
             if (startsPreviousDay) {
-                Text("The first alarm rings the day before.", fontSize = 13.sp, color = Dim)
+                Text(stringResource(R.string.the_first_alarm_rings_the_day), fontSize = 13.sp, color = Dim)
             }
         }
     }

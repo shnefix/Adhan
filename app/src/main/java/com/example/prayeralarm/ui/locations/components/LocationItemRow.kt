@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.locations.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,7 +106,7 @@ fun LocationItemRow(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "ACTIVE",
+                                    text = stringResource(R.string.active),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = GoldPrimary,
                                     fontWeight = FontWeight.Bold,

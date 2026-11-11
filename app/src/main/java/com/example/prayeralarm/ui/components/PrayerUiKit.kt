@@ -56,7 +56,7 @@ object PrayerSpacing {
 
 /** Colors reused across redesigned UI components. */
 object PrayerUiColors {
-    val surface = NavyCard
+    val surface: Color @Composable get() = NavyCard
     val border = Color(0xFF3A506B)
     val active = Color(0xFF4CAF50)
     val disabled = Color(0xFF78909C)

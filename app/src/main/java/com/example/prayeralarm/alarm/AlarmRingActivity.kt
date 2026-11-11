@@ -1,5 +1,7 @@
 package com.example.prayeralarm.alarm
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -81,12 +83,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 // Night sky fading into a warm dawn at the bottom of the screen.
-private val SkyTop = NavyDark
+private val SkyTop = com.example.prayeralarm.ui.theme.DarkPalette.navyDark
 private val SkyMid = Color(0xFF151C3D)
 private val SkyDawn = Color(0xFF3A2A4A)
 private val Horizon = Color(0xFF6B3F2E)
 private val SunLight = Color(0xFFF6D58E)
-private val Sun = GoldPrimary
+private val Sun = com.example.prayeralarm.ui.theme.DarkPalette.goldPrimary
 private val SunDeep = Color(0xFFD9993F)
 
 /** Full-screen stop screen shown over the lock screen while an alarm rings. */
@@ -259,14 +261,14 @@ private fun SunStopButton(enabled: Boolean, onStop: () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing)),
-        label = "rayAngle"
+        label = stringResource(R.string.rayangle)
     )
     // Two halos expanding out of the sun, half a cycle apart.
     val haloA by motion.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2_400, easing = LinearEasing), RepeatMode.Restart),
-        label = "haloA"
+        label = stringResource(R.string.haloa)
     )
     val haloB by motion.animateFloat(
         initialValue = 0f,
@@ -276,7 +278,7 @@ private fun SunStopButton(enabled: Boolean, onStop: () -> Unit) {
             RepeatMode.Restart,
             StartOffset(1_200)
         ),
-        label = "haloB"
+        label = stringResource(R.string.halob)
     )
 
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(300.dp)) {
@@ -321,14 +323,14 @@ private fun SunStopButton(enabled: Boolean, onStop: () -> Unit) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "STOP",
+                    text = stringResource(R.string.stop),
                     fontSize = 34.sp,
                     color = OnGold,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 4.sp
                 )
                 Text(
-                    text = "tap to stop",
+                    text = stringResource(R.string.tap_to_stop),
                     fontSize = 12.sp,
                     color = OnGold.copy(alpha = 0.7f),
                     fontWeight = FontWeight.Medium
@@ -351,7 +353,7 @@ private fun Footer() {
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Prayer is better than sleep",
+            text = stringResource(R.string.prayer_is_better_than_sleep),
             fontSize = 15.sp,
             color = TextPrimary.copy(alpha = 0.85f),
             fontStyle = FontStyle.Italic,
@@ -360,7 +362,7 @@ private fun Footer() {
         )
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Stopping also cancels today's remaining alarms.",
+            text = stringResource(R.string.stopping_also_cancels_today_s_remaining),
             fontSize = 12.sp,
             color = TextPrimary.copy(alpha = 0.6f),
             textAlign = TextAlign.Center,

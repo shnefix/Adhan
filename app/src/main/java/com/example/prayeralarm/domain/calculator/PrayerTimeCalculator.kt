@@ -187,6 +187,9 @@ object PrayerTimeCalculator {
      * @param todayTimetable The calculated timetable for today
      * @return NextPrayerCountdown with highlighted item, target timestamp, and remaining H:M:S
      */
+    private fun getValue(times: Map<PrayerType, ZonedDateTime>, type: PrayerType): ZonedDateTime =
+        times[type] ?: error("Timetable is missing $type")
+
     fun computeNextPrayerAndCountdown(
         location: SavedLocation,
         currentDate: LocalDate,
@@ -196,12 +199,8 @@ object PrayerTimeCalculator {
     ): NextPrayerCountdown {
         // Ordered list of today's prayers
         val prayersToday = listOf(
-            Pair(PrayerType.FAJR, todayTimetable.prayerDateTimes[PrayerType.FAJR]!!),
-            Pair(PrayerType.DHUHR, todayTimetable.prayerDateTimes[PrayerType.DHUHR]!!),
-            Pair(PrayerType.ASR, todayTimetable.prayerDateTimes[PrayerType.ASR]!!),
-            Pair(PrayerType.MAGHRIB, todayTimetable.prayerDateTimes[PrayerType.MAGHRIB]!!),
-            Pair(PrayerType.ISHA, todayTimetable.prayerDateTimes[PrayerType.ISHA]!!)
-        )
+            PrayerType.FAJR, PrayerType.DHUHR, PrayerType.ASR, PrayerType.MAGHRIB, PrayerType.ISHA
+        ).map { type -> Pair(type, getValue(todayTimetable.prayerDateTimes, type)) }
 
         // Find the first prayer strictly in the future relative to 'now'
         val upcoming = prayersToday.firstOrNull { (_, zdt) ->
@@ -228,7 +227,7 @@ object PrayerTimeCalculator {
                 todayTimetable.madhab
             )
             targetPrayerType = PrayerType.FAJR
-            targetZdt = nextDayTimetable.prayerDateTimes[PrayerType.FAJR]!!
+            targetZdt = getValue(nextDayTimetable.prayerDateTimes, PrayerType.FAJR)
             isTomorrowFajr = true
         }
 

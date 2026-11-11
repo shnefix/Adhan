@@ -1,5 +1,7 @@
 ﻿package com.example.prayeralarm.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +101,7 @@ fun PrayerTimetableRow(
             )
             if (isNext) {
                 Text(
-                    text = "NEXT",
+                    text = stringResource(R.string.next),
                     style = MaterialTheme.typography.labelSmall,
                     color = GoldPrimary,
                     fontWeight = FontWeight.ExtraBold,

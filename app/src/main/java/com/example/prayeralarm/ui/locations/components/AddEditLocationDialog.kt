@@ -1,5 +1,7 @@
 package com.example.prayeralarm.ui.locations.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.prayeralarm.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
@@ -146,7 +148,7 @@ fun AddEditLocationDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Or enter coordinates in decimal degrees and an IANA timezone.",
+                    text = stringResource(R.string.or_enter_coordinates_in_decimal_degrees),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -159,11 +161,11 @@ fun AddEditLocationDialog(
                         name = it
                         nameError = null
                     },
-                    label = { Text("City / Location Name") },
-                    placeholder = { Text("e.g. Sfax") },
+                    label = { Text(stringResource(R.string.city_location_name)) },
+                    placeholder = { Text(stringResource(R.string.e_g_sfax)) },
                     isError = nameError != null,
                     supportingText = {
-                        if (nameError != null) Text(nameError!!, color = MaterialTheme.colorScheme.error)
+                        nameError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     },
                     singleLine = true,
                     colors = dialogTextFieldColors(),
@@ -179,11 +181,11 @@ fun AddEditLocationDialog(
                         latitude = it
                         latitudeError = null
                     },
-                    label = { Text("Latitude (-90.0 to 90.0)") },
-                    placeholder = { Text("e.g. 34.7406") },
+                    label = { Text(stringResource(R.string.latitude_90_0_to_90_0)) },
+                    placeholder = { Text(stringResource(R.string.e_g_34_7406)) },
                     isError = latitudeError != null,
                     supportingText = {
-                        if (latitudeError != null) Text(latitudeError!!, color = MaterialTheme.colorScheme.error)
+                        latitudeError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -200,11 +202,11 @@ fun AddEditLocationDialog(
                         longitude = it
                         longitudeError = null
                     },
-                    label = { Text("Longitude (-180.0 to 180.0)") },
-                    placeholder = { Text("e.g. 10.7603") },
+                    label = { Text(stringResource(R.string.longitude_180_0_to_180_0)) },
+                    placeholder = { Text(stringResource(R.string.e_g_10_7603)) },
                     isError = longitudeError != null,
                     supportingText = {
-                        if (longitudeError != null) Text(longitudeError!!, color = MaterialTheme.colorScheme.error)
+                        longitudeError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -221,11 +223,11 @@ fun AddEditLocationDialog(
                         timezoneId = it
                         timezoneError = null
                     },
-                    label = { Text("IANA Timezone ID") },
-                    placeholder = { Text("e.g. Africa/Tunis") },
+                    label = { Text(stringResource(R.string.iana_timezone_id)) },
+                    placeholder = { Text(stringResource(R.string.e_g_africa_tunis)) },
                     isError = timezoneError != null,
                     supportingText = {
-                        if (timezoneError != null) Text(timezoneError!!, color = MaterialTheme.colorScheme.error)
+                        timezoneError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     },
                     singleLine = true,
                     colors = dialogTextFieldColors(),
@@ -250,13 +252,13 @@ fun AddEditLocationDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Fine-tune times (minutes)",
+                    text = stringResource(R.string.fine_tune_times_minutes),
                     style = MaterialTheme.typography.titleSmall,
                     color = GoldPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Match your local mosque or official timetable, e.g. +2 or -3.",
+                    text = stringResource(R.string.match_your_local_mosque_or_official),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -302,9 +304,9 @@ fun AddEditLocationDialog(
                         }
                     }
                 }
-                if (adjustmentError != null) {
+                adjustmentError?.let { message ->
                     Text(
-                        text = adjustmentError!!,
+                        text = message,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -354,7 +356,7 @@ fun AddEditLocationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text(stringResource(R.string.cancel), color = TextSecondary)
             }
         }
     )
@@ -425,7 +427,7 @@ private fun PlaceFinder(onPlaceFound: (LookupResult) -> Unit) {
     ) {
         Icon(Icons.Default.MyLocation, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Use my current location", color = GoldPrimary)
+        Text(stringResource(R.string.use_my_current_location), color = GoldPrimary)
     }
 
     if (lookup.canGeocode) {
@@ -433,14 +435,14 @@ private fun PlaceFinder(onPlaceFound: (LookupResult) -> Unit) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search a city") },
-            placeholder = { Text("e.g. Sousse or Paris, France") },
+            label = { Text(stringResource(R.string.search_a_city)) },
+            placeholder = { Text(stringResource(R.string.e_g_sousse_or_paris_france)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { search() }),
             trailingIcon = {
                 IconButton(onClick = ::search, enabled = !busy && query.isNotBlank()) {
-                    Icon(Icons.Default.Search, contentDescription = "Search", tint = GoldPrimary)
+                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search), tint = GoldPrimary)
                 }
             },
             colors = dialogTextFieldColors(),
@@ -517,7 +519,7 @@ private fun MethodPicker(
             value = selected?.displayName ?: followSettingsLabel,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Calculation method") },
+            label = { Text(stringResource(R.string.calculation_method)) },
             supportingText = { selected?.let { Text(it.summary, color = TextSecondary) } },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             colors = dialogTextFieldColors(),
@@ -571,10 +573,12 @@ private fun TodayPreview(
     if (!inputsValid) return
 
     val parsed = adjustments.map(LocationValidator::parseAdjustment)
+    val previewLatitude = LocationValidator.parseCoordinate(latitude) ?: return
+    val previewLongitude = LocationValidator.parseCoordinate(longitude) ?: return
     val location = SavedLocation(
         name = "Preview",
-        latitude = LocationValidator.parseCoordinate(latitude)!!,
-        longitude = LocationValidator.parseCoordinate(longitude)!!,
+        latitude = previewLatitude,
+        longitude = previewLongitude,
         timeZoneId = timezoneId.trim(),
         adjustments = PrayerTimeAdjustments(parsed[0], parsed[1], parsed[2], parsed[3], parsed[4]),
         calculationMethod = calculationMethod
@@ -589,7 +593,7 @@ private fun TodayPreview(
 
     Spacer(modifier = Modifier.height(16.dp))
     Text(
-        text = "Today here • ${timetable.calculationMethod.displayName}",
+        text = stringResource(R.string.today_here_method, timetable.calculationMethod.displayName),
         style = MaterialTheme.typography.titleSmall,
         color = GoldPrimary,
         fontWeight = FontWeight.SemiBold
@@ -611,7 +615,7 @@ private fun TodayPreview(
     if (timetable.usedNearestLatitude) {
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "The sun doesn't rise or set here today, so times follow the nearest " +
+            text = stringResource(R.string.the_sun_doesn_t_rise_or) +
                 "latitude where it does (${PrayerTimeCalculator.NEAREST_LATITUDE.toInt()}°).",
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary
@@ -632,7 +636,7 @@ fun DeleteConfirmationDialog(
         modifier = Modifier.border(1.dp, NavyBorder, RoundedCornerShape(20.dp)),
         title = {
             Text(
-                text = "Delete Location?",
+                text = stringResource(R.string.delete_location),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Bold
@@ -640,7 +644,7 @@ fun DeleteConfirmationDialog(
         },
         text = {
             Text(
-                text = "Are you sure you want to remove \"$locationName\" from your saved locations? This cannot be undone.",
+                text = stringResource(R.string.confirm_remove_location, locationName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextPrimary
             )
@@ -653,12 +657,12 @@ fun DeleteConfirmationDialog(
                     contentColor = TextPrimary
                 )
             ) {
-                Text("Delete", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.delete), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text(stringResource(R.string.cancel), color = TextSecondary)
             }
         }
     )

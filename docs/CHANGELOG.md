@@ -4,6 +4,30 @@ All notable changes, fixes, and milestones across the 10 stages of the Adhan dev
 
 ---
 
+## [Release 1.1 (versionCode 2)] — 2026-11-11
+
+### Added
+- **Alarm ringing screen** redesigned with a dawn theme.
+- **Calculated Hijri date** (Umm al-Qura via `java.time`) replacing the hardcoded one, with a ±2 day adjustment in Settings and a note that the date changes at midnight.
+- **Backup rules** (`backup_rules.xml`, `data_extraction_rules.xml`): preferences, DataStore and imported alarm sounds are no longer restored onto another phone, where alarms would not match.
+
+- **Theme setting** (System / Dark / Light) in Settings; Dark stays the default and the alarm ringing screen is always dark. Colours now come from a palette (`ui/theme/Color.kt`).
+- **String resources**: UI text moved to `strings.xml` (79 strings plus a few formatted ones), ready for translation.
+
+### Changed
+- Dependencies updated (AGP 8.9.2, Compose BOM 2025.06, Room 2.7.1, Navigation 2.9, Lifecycle 2.9, DataStore 1.1.7); `compileSdk`/`targetSdk` 36.
+- Countdown shown in hours and minutes, with less background work.
+- R8 code and resource shrinking enabled for release builds.
+- APKs are named `Adhan-<version>.apk`.
+
+### Fixed
+- The countdown notification no longer disappears.
+- Lint `MissingPermission` error: posting the countdown notification now handles a revoked permission.
+- Remaining `!!` calls in the location form and view model replaced with safe returns.
+- Missing-timetable lookups fail with a clear message instead of `!!`; ringing-service errors are logged instead of swallowed.
+
+---
+
 ## [Locations: exact times per city] — 2026-11-03
 
 ### Added
