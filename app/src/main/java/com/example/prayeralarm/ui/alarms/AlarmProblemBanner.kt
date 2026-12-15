@@ -1,11 +1,11 @@
 package com.example.prayeralarm.ui.alarms
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -30,9 +30,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.prayeralarm.R
 import com.example.prayeralarm.alarm.AlarmProblem
 import com.example.prayeralarm.ui.theme.GoldContainer
-import com.example.prayeralarm.ui.theme.GoldPrimary
-import com.example.prayeralarm.ui.theme.OnGold
-import com.example.prayeralarm.ui.theme.TextPrimary
+import com.example.prayeralarm.ui.theme.OnGoldContainer
 import kotlinx.coroutines.delay
 
 /** Current problems, re-checked while the screen is visible (volume keys, return from settings). */
@@ -57,36 +55,32 @@ fun rememberAlarmProblems(alarmsEnabled: Boolean): List<AlarmProblem> {
     return problems
 }
 
+/** One line: what is wrong, and Fix, which opens the phone's own setting for it. */
 @Composable
 fun AlarmProblemBanner(problem: AlarmProblem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(RoundedCornerShape(18.dp))
             .background(GoldContainer)
-            .border(1.dp, GoldPrimary.copy(alpha = 0.5f), shape)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(role = Role.Button) { problem.openFix(context) }
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = stringResource(problem.message),
             fontSize = 14.sp,
-            color = TextPrimary,
+            color = OnGoldContainer,
             modifier = Modifier.weight(1f)
         )
         Text(
             text = stringResource(R.string.fix),
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = OnGold,
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(GoldPrimary)
-                .clickable(role = Role.Button) { problem.openFix(context) }
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+            color = OnGoldContainer
         )
     }
 }

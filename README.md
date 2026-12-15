@@ -30,14 +30,14 @@ Free and open source. No login, no subscription, no ads.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/screenshot-home.png" width="220" alt="Today's prayer times with a countdown to the next prayer"><br><sub>Today's times and countdown</sub></td>
+    <td align="center"><img src="docs/images/screenshot-home.png" width="220" alt="The next prayer above a mosque, and the five prayers on a curve that fills with gold"><br><sub>Today's times and countdown</sub></td>
     <td align="center"><img src="docs/images/screenshot-alarms.png" width="220" alt="Fajr alarm settings"><br><sub>Fajr alarms</sub></td>
     <td align="center"><img src="docs/images/screenshot-settings.png" width="220" alt="Settings: location, calculation method, Asr"><br><sub>Settings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/screenshot-locations.png" width="220" alt="Saved locations list"><br><sub>Saved locations</sub></td>
-    <td align="center"><img src="docs/images/screenshot-search.png" width="220" alt="Adding a location by searching a city"><br><sub>Find a city or use your location</sub></td>
-    <td align="center"><img src="docs/images/screenshot-edit.png" width="220" alt="Fine-tuning a location's times with a live preview"><br><sub>Fine-tune times to your mosque</sub></td>
+    <td align="center"><img src="docs/images/screenshot-adjust.png" width="220" alt="Adjusting each prayer by a few minutes"><br><sub>Fine-tune times to your mosque</sub></td>
+    <td align="center"><img src="docs/images/screenshot-light.png" width="220" alt="The home screen in the light theme"><br><sub>Light theme</sub></td>
   </tr>
 </table>
 
@@ -48,7 +48,7 @@ Free and open source. No login, no subscription, no ads.
   by Batoul Apps. Choose the method
   (Tunisia 18°/18° by default, Muslim World League, Egyptian, Karachi, Umm al-Qura, ISNA)
   and Shafi'i or Hanafi Asr.
-- **Next-prayer countdown** on the home screen (hours and minutes), plus an optional notification.
+- **Next-prayer countdown** on the home screen, plus an optional notification.
 - **Hijri date** calculated on the phone (Umm al-Qura), with a ±2 day adjustment in Settings for
   countries that announce the month by moon sighting. It changes at midnight, not at Maghrib.
 - **Saved locations** (Mahdia, Ariana and Kelibia included). Add a new one by:
@@ -65,7 +65,7 @@ Free and open source. No login, no subscription, no ads.
 
 ## Install
 
-1. Download the latest `Adhan-<version>.apk` (for example `Adhan-1.2.apk`) from the
+1. Download the latest `Adhan-<version>.apk` (for example `Adhan-1.3.apk`) from the
    [Releases page](https://github.com/shnefix/Adhan/releases).
 2. Open it on your phone. If asked, allow your browser or file manager to "install unknown apps".
 3. Open **Adhan**, pick or add your location, and turn on Fajr alarms if you want them.

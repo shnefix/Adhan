@@ -9,6 +9,7 @@ import com.example.prayeralarm.data.repository.LocationRepository
 import com.batoulapps.adhan.Madhab
 import com.example.prayeralarm.domain.calculator.HighLatitudeMethod
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
+import com.example.prayeralarm.domain.model.PrayerTimeAdjustments
 import com.example.prayeralarm.domain.model.SavedLocation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -52,6 +53,10 @@ class SettingsViewModel(
     val countdownEnabled: Flow<Boolean> = preferencesManager?.countdownEnabled ?: flowOf(false)
     fun setCountdownEnabled(enabled: Boolean) {
         preferencesManager?.let { viewModelScope.launch { it.setCountdownEnabled(enabled) } }
+    }
+
+    fun setAdjustments(location: SavedLocation, adjustments: PrayerTimeAdjustments) {
+        viewModelScope.launch { locationRepository.updateLocation(location.copy(adjustments = adjustments)) }
     }
 
     fun setMadhab(m: Madhab) { preferencesManager?.let { viewModelScope.launch { it.setMadhab(m) } } }

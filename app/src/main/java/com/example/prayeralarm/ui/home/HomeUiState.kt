@@ -34,5 +34,9 @@ data class HomeUiState(
     val isSampleData: Boolean = true,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
-)
+) {
+    /** The whole countdown in seconds. */
+    val remainingTotalSeconds: Long
+        get() = remainingHours * 3600 + remainingMinutes * 60 + remainingSeconds
+}
 

@@ -1,57 +1,18 @@
 package com.example.prayeralarm.ui.settings
 
-import androidx.compose.ui.res.stringResource
-import com.example.prayeralarm.R
 import android.Manifest
-import android.app.AlarmManager
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,610 +20,338 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import com.batoulapps.adhan.Madhab
+import com.example.prayeralarm.R
 import com.example.prayeralarm.alarm.AlarmProblem
 import com.example.prayeralarm.alarm.CountdownNotificationService
+import com.example.prayeralarm.data.preferences.ThemeMode
 import com.example.prayeralarm.domain.calculator.HighLatitudeMethod
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
+import com.example.prayeralarm.domain.calculator.PrayerTimeCalculator
 import com.example.prayeralarm.domain.calendar.HijriDate
-import com.example.prayeralarm.data.preferences.ThemeMode
-import androidx.compose.material3.FilterChip
-import java.time.LocalDate
-import com.batoulapps.adhan.Madhab
-import com.example.prayeralarm.ui.alarms.AlarmPlanViewModel
+import com.example.prayeralarm.domain.model.PrayerTimeAdjustments
+import com.example.prayeralarm.domain.model.PrayerType
+import com.example.prayeralarm.domain.model.SavedLocation
+import com.example.prayeralarm.ui.alarms.rememberAlarmProblems
+import com.example.prayeralarm.ui.components.AppDialog
+import com.example.prayeralarm.ui.components.AppSwitch
+import com.example.prayeralarm.ui.components.Choice
+import com.example.prayeralarm.ui.components.ChoiceDialog
+import com.example.prayeralarm.ui.components.GroupCard
+import com.example.prayeralarm.ui.components.GroupLabel
+import com.example.prayeralarm.ui.components.RowDivider
+import com.example.prayeralarm.ui.components.ScreenColumn
+import com.example.prayeralarm.ui.components.ScreenTitle
+import com.example.prayeralarm.ui.components.SettingRow
+import com.example.prayeralarm.ui.components.Stepper
 import com.example.prayeralarm.ui.theme.GoldPrimary
-import com.example.prayeralarm.ui.theme.GoldContainer
 import com.example.prayeralarm.ui.theme.GreenActive
-import com.example.prayeralarm.ui.theme.GreenActiveContainer
-import com.example.prayeralarm.ui.theme.NavyBorder
-import com.example.prayeralarm.ui.theme.NavyCard
-import com.example.prayeralarm.ui.theme.NavyDark
-import com.example.prayeralarm.ui.theme.NavySurface
-import com.example.prayeralarm.ui.theme.OnGold
-import com.example.prayeralarm.ui.theme.OnGoldContainer
 import com.example.prayeralarm.ui.theme.TextPrimary
 import com.example.prayeralarm.ui.theme.TextSecondary
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
-private fun ignoringBatteryOptimizations(context: Context): Boolean =
-    context.getSystemService(PowerManager::class.java)
-        .isIgnoringBatteryOptimizations(context.packageName)
+private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-private fun notificationsAllowed(context: Context): Boolean =
-    NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-        (Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED)
+private enum class OpenDialog { METHOD, ASR, ADJUST, SUMMER_NIGHTS, THEME, HIJRI, ALARM_CHECK }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Short rows showing the current choice; the explanation and the options open in a dialog. */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    alarmPlanViewModel: AlarmPlanViewModel,
-    onLocationChange: () -> Unit = {},
+    onLocationChange: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val selectedLocation by viewModel.selectedLocation.collectAsState(initial = null)
-    val calculationMethod by viewModel.calculationMethod.collectAsState(initial = PrayerCalculationMethod.DEFAULT)
+    val location by viewModel.selectedLocation.collectAsState(initial = null)
+    val method by viewModel.calculationMethod.collectAsState(initial = PrayerCalculationMethod.DEFAULT)
     val madhab by viewModel.madhab.collectAsState(initial = Madhab.SHAFI)
     val highLatitude by viewModel.highLatitude.collectAsState(initial = HighLatitudeMethod.DEFAULT)
     val hijriAdjustment by viewModel.hijriAdjustment.collectAsState(initial = 0)
     val themeMode by viewModel.themeMode.collectAsState(initial = ThemeMode.DARK)
     val countdownEnabled by viewModel.countdownEnabled.collectAsState(initial = false)
-    val planConfig by alarmPlanViewModel.config.collectAsState()
+    // Checked even while the alarm is off, so it can be put right before it is needed.
+    val problems = rememberAlarmProblems(alarmsEnabled = true)
+    var dialog by remember { mutableStateOf<OpenDialog?>(null) }
 
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    val exactAlarmAvailable = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-        alarmManager.canScheduleExactAlarms()
-
-    var notificationsGranted by remember { mutableStateOf(notificationsAllowed(context)) }
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
     ) {
-        notificationsGranted = notificationsAllowed(context)
-        if (countdownEnabled) {
-            CountdownNotificationService.start(context)
-        }
+        if (countdownEnabled) CountdownNotificationService.start(context)
     }
 
-    // Battery optimization lets many phones (Xiaomi, Samsung, Oppo...) kill the countdown
-    // and delay alarms. The user changes it in a system dialog, so re-check on return.
-    var batteryUnrestricted by remember { mutableStateOf(ignoringBatteryOptimizations(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                batteryUnrestricted = ignoringBatteryOptimizations(context)
-                notificationsGranted = notificationsAllowed(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    ScreenColumn(modifier) {
+        ScreenTitle(stringResource(R.string.settings))
 
-    // openFix falls back to the app's details page on phones without these screens.
-    val requestBatteryExemption = { AlarmProblem.BATTERY_RESTRICTED.openFix(context) }
-    val openExactAlarmPermission = { AlarmProblem.EXACT_ALARMS_OFF.openFix(context) }
-    val openNotificationSettings = { AlarmProblem.NOTIFICATIONS_BLOCKED.openFix(context) }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.settings),
-            style = MaterialTheme.typography.headlineLarge,
-            fontFamily = FontFamily.Serif,
-            color = GoldPrimary,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-        )
-
-        // ---- Location ----
-        SectionLabel(stringResource(R.string.location))
-        SettingsCard {
-            selectedLocation?.let { location ->
-                SettingsItem(
-                    icon = Icons.Default.LocationOn,
-                    title = stringResource(R.string.active_location),
-                    subtitle = stringResource(R.string.timezone_value, location.timeZoneId),
-                    onClick = onLocationChange
-                ) {
-                    Text(
-                        text = location.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = TextSecondary
-                    )
-                }
-            } ?: run {
-                SettingsItem(
-                    icon = Icons.Default.LocationOff,
-                    title = stringResource(R.string.no_active_location),
-                    subtitle = stringResource(R.string.select_a_location_to_see_prayer)
-                ) {}
-                ActionButton("Select location", onLocationChange)
-            }
+        GroupLabel(stringResource(R.string.prayer_times))
+        GroupCard {
+            SettingRow(
+                title = stringResource(R.string.location),
+                value = location?.name ?: stringResource(R.string.choose),
+                onClick = onLocationChange
+            )
+            RowDivider()
+            SettingRow(
+                title = stringResource(R.string.method),
+                // A city can have its own method, which then wins over this one.
+                subtitle = location?.calculationMethod?.let {
+                    stringResource(R.string.city_uses_own_method, location?.name.orEmpty(), it.displayName)
+                },
+                value = method.displayName,
+                onClick = { dialog = OpenDialog.METHOD }
+            )
+            RowDivider()
+            SettingRow(
+                title = stringResource(R.string.asr_time),
+                value = stringResource(if (madhab == Madhab.HANAFI) R.string.asr_hanafi else R.string.asr_standard),
+                onClick = { dialog = OpenDialog.ASR }
+            )
+            RowDivider()
+            SettingRow(
+                title = stringResource(R.string.adjust_times),
+                value = stringResource(
+                    if (location?.adjustments?.isEmpty != false) R.string.no_change else R.string.adjusted
+                ),
+                onClick = { if (location != null) dialog = OpenDialog.ADJUST else onLocationChange() }
+            )
+            RowDivider()
+            SettingRow(
+                title = stringResource(R.string.high_latitude),
+                value = stringResource(highLatitude.label),
+                onClick = { dialog = OpenDialog.SUMMER_NIGHTS }
+            )
         }
 
-        // ---- Prayer calculation ----
-        SectionLabel(
-            title = stringResource(R.string.prayer_calculation),
-            description = "Convention used to compute prayer times."
-        )
-        SettingsCard {
-            var expanded by remember { mutableStateOf(false) }
-            Box(modifier = Modifier.fillMaxWidth()) {
-                SettingsItem(
-                    icon = Icons.Default.WbSunny,
-                    title = calculationMethod.displayName,
-                    subtitle = calculationMethod.summary,
-                    onClick = { expanded = true }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = stringResource(R.string.select_calculation_method),
-                        modifier = Modifier.size(28.dp),
-                        tint = GoldPrimary
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    modifier = Modifier
-                        .background(NavySurface)
-                        .border(1.dp, NavyBorder, RoundedCornerShape(12.dp))
-                ) {
-                    PrayerCalculationMethod.values().forEach { method ->
-                        val isSelected = method == calculationMethod
-                        DropdownMenuItem(
-                            text = {
-                                Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                    Text(
-                                        text = method.displayName,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = if (isSelected) GoldPrimary else TextPrimary,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = method.summary,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextSecondary
-                                    )
-                                }
-                            },
-                            trailingIcon = {
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = stringResource(R.string.selected),
-                                        tint = GoldPrimary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                viewModel.setCalculationMethod(method)
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        SectionLabel(stringResource(R.string.asr_calculation), "Standard is used by Shafi'i, Maliki, and Hanbali. Hanafi gives a later Asr.")
-        SettingsCard {
-            SettingsItem(icon = Icons.Default.WbSunny, title = stringResource(R.string.hanafi_asr),
-                subtitle = if (madhab == Madhab.HANAFI) "Shadow = 2× object height" else "Shadow = 1× object height") {
-                val hanafiLabel = stringResource(R.string.hanafi_asr)
-                Switch(checked = madhab == Madhab.HANAFI,
-                    modifier = Modifier.semantics { contentDescription = hanafiLabel },
-                    onCheckedChange = { viewModel.setMadhab(if (it) Madhab.HANAFI else Madhab.SHAFI) },
-                    colors = SwitchDefaults.colors(checkedThumbColor = NavyDark, checkedTrackColor = GoldPrimary,
-                        uncheckedThumbColor = TextSecondary, uncheckedTrackColor = NavyCard, uncheckedBorderColor = NavyBorder))
-            }
-        }
-
-        SectionLabel(
-            stringResource(R.string.high_latitude),
-            stringResource(R.string.high_latitude_description)
-        )
-        SettingsCard {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                HighLatitudeMethod.entries.forEach { method ->
-                    FilterChip(
-                        selected = method == highLatitude,
-                        onClick = { viewModel.setHighLatitude(method) },
-                        label = {
-                            Text(
-                                stringResource(
-                                    when (method) {
-                                        HighLatitudeMethod.TWILIGHT_ANGLE -> R.string.high_latitude_angle
-                                        HighLatitudeMethod.SEVENTH_OF_THE_NIGHT -> R.string.high_latitude_seventh
-                                        HighLatitudeMethod.MIDDLE_OF_THE_NIGHT -> R.string.high_latitude_middle
-                                    }
-                                )
-                            )
-                        }
-                    )
-                }
-            }
-        }
-
-        SectionLabel(stringResource(R.string.appearance))
-        SettingsCard {
-            SettingsItem(
-                icon = Icons.Default.CalendarMonth,
+        GroupLabel(stringResource(R.string.display))
+        GroupCard {
+            SettingRow(
                 title = stringResource(R.string.theme),
-                subtitle = themeMode.label
-            ) {}
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemeMode.values().forEach { mode ->
-                    FilterChip(
-                        selected = mode == themeMode,
-                        onClick = { viewModel.setThemeMode(mode) },
-                        label = { Text(mode.label) }
-                    )
-                }
-            }
-        }
-
-        SectionLabel(stringResource(R.string.hijri_date), "Shift the calculated date when your country announces the month a day earlier or later. The date changes at midnight, not at Maghrib.")
-        SettingsCard {
-            SettingsItem(
-                icon = Icons.Default.CalendarMonth,
-                title = stringResource(R.string.date_adjustment),
-                subtitle = HijriDate.format(LocalDate.now(), hijriAdjustment)
-            ) {
-                DayAdjuster(value = hijriAdjustment, onChange = viewModel::setHijriAdjustment)
-            }
-        }
-
-        // ---- Fajr alarms (moved here from the Fajr Alarms screen) ----
-        SectionLabel(title = stringResource(R.string.fajr_alarms))
-        SettingsCard {
-            SettingsItem(
-                icon = Icons.Default.NotificationsActive,
-                title = stringResource(R.string.enabled),
-                subtitle = if (planConfig.enabled) {
-                    "Alarms are active and will fire at the scheduled times."
-                } else {
-                    "Alarms are off. Turn on to schedule Fajr alarms."
-                }
-            ) {
-                val alarmsLabel = stringResource(R.string.fajr_alarms)
-                Switch(
-                    checked = planConfig.enabled,
-                    modifier = Modifier.semantics { contentDescription = alarmsLabel },
-                    onCheckedChange = { enabled ->
-                        alarmPlanViewModel.setEnabled(enabled)
-                        if (enabled &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.POST_NOTIFICATIONS
-                            ) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = NavyDark,
-                        checkedTrackColor = GoldPrimary,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = NavyCard,
-                        uncheckedBorderColor = NavyBorder
-                    )
-                )
-            }
-            ItemDivider()
-            SettingsItem(
-                icon = Icons.Default.Info,
-                title = stringResource(R.string.plan_status),
-                subtitle = if (planConfig.enabled) "The alarm plan is active." else "The alarm plan is disabled. No alarms will fire."
-            ) {
-                StatusPill(
-                    text = if (planConfig.enabled) "Active" else "Disabled",
-                    positive = planConfig.enabled
-                )
-            }
-            ItemDivider()
-            SettingsItem(
-                icon = Icons.Default.Alarm,
-                title = stringResource(R.string.exact_alarms)
-            ) {
-                StatusPill(
-                    text = if (exactAlarmAvailable) "Available" else "Permission required",
-                    positive = exactAlarmAvailable
-                )
-            }
-            if (!exactAlarmAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                ActionButton("Open exact-alarm permission", openExactAlarmPermission)
-            }
-            ItemDivider()
-            SettingsItem(
-                icon = Icons.Default.BatteryAlert,
-                title = stringResource(R.string.background_running),
-                subtitle = if (batteryUnrestricted) {
-                    "Adhan can keep running in the background."
-                } else {
-                    "Battery optimization may stop alarms and the countdown."
-                }
-            ) {
-                StatusPill(
-                    text = if (batteryUnrestricted) "Allowed" else "Restricted",
-                    positive = batteryUnrestricted
-                )
-            }
-            if (!batteryUnrestricted) {
-                ActionButton("Allow background running", requestBatteryExemption)
-            }
-        }
-
-        // ---- Notifications ----
-        SectionLabel(title = stringResource(R.string.notifications))
-        SettingsCard {
+                value = themeMode.label,
+                onClick = { dialog = OpenDialog.THEME }
+            )
+            RowDivider()
+            SettingRow(
+                title = stringResource(R.string.hijri_date),
+                value = hijriShiftLabel(hijriAdjustment),
+                onClick = { dialog = OpenDialog.HIJRI }
+            )
+            RowDivider()
             val countdownLabel = stringResource(R.string.countdown_notification)
-            SettingsItem(
-                icon = Icons.Default.Notifications,
+            SettingRow(
                 title = countdownLabel,
-                subtitle = stringResource(R.string.countdown_notification_description)
-            ) {
-                Switch(
-                    checked = countdownEnabled,
-                    modifier = Modifier.semantics { contentDescription = countdownLabel },
-                    onCheckedChange = { enabled ->
+                subtitle = stringResource(R.string.countdown_notification_description),
+                trailing = {
+                    AppSwitch(countdownEnabled, countdownLabel) { enabled ->
                         viewModel.setCountdownEnabled(enabled)
-                        if (enabled && !notificationsGranted && Build.VERSION.SDK_INT >= 33) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = NavyDark,
-                        checkedTrackColor = GoldPrimary,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = NavyCard,
-                        uncheckedBorderColor = NavyBorder
-                    )
-                )
-            }
-            ItemDivider()
-            SettingsItem(
-                icon = if (notificationsGranted) Icons.Default.Notifications else Icons.Default.NotificationsOff,
-                title = stringResource(R.string.notifications)
-            ) {
-                StatusPill(
-                    text = if (notificationsGranted) "Allowed" else "Permission required",
-                    positive = notificationsGranted
-                )
-            }
-            if (!notificationsGranted) {
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    ActionButton("Allow notifications") {
-                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
-                ActionButton("Open notification settings", openNotificationSettings)
+            )
+        }
+
+        GroupLabel(stringResource(R.string.reliability))
+        GroupCard {
+            SettingRow(
+                title = stringResource(R.string.alarm_check),
+                value = if (problems.isEmpty()) stringResource(R.string.all_good)
+                else stringResource(R.string.count_to_fix, problems.size),
+                valueColor = if (problems.isEmpty()) GreenActive else GoldPrimary,
+                onClick = { dialog = OpenDialog.ALARM_CHECK }
+            )
+        }
+    }
+
+    val close = { dialog = null }
+    when (dialog) {
+        OpenDialog.METHOD -> ChoiceDialog(
+            title = stringResource(R.string.calculation_method),
+            choices = PrayerCalculationMethod.entries.map { Choice(it, it.displayName, it.summary) },
+            selected = method,
+            onSelect = viewModel::setCalculationMethod,
+            onDismiss = close
+        )
+
+        OpenDialog.ASR -> ChoiceDialog(
+            title = stringResource(R.string.asr_time),
+            choices = listOf(
+                Choice(
+                    Madhab.SHAFI,
+                    stringResource(R.string.asr_standard),
+                    stringResource(R.string.asr_standard_detail)
+                ),
+                Choice(
+                    Madhab.HANAFI,
+                    stringResource(R.string.asr_hanafi),
+                    stringResource(R.string.asr_hanafi_detail)
+                )
+            ),
+            selected = madhab,
+            onSelect = viewModel::setMadhab,
+            onDismiss = close
+        )
+
+        OpenDialog.SUMMER_NIGHTS -> ChoiceDialog(
+            title = stringResource(R.string.high_latitude),
+            description = stringResource(R.string.high_latitude_description),
+            choices = HighLatitudeMethod.entries.map { Choice(it, stringResource(it.label)) },
+            selected = highLatitude,
+            onSelect = viewModel::setHighLatitude,
+            onDismiss = close
+        )
+
+        OpenDialog.THEME -> ChoiceDialog(
+            title = stringResource(R.string.theme),
+            choices = ThemeMode.entries.map { Choice(it, it.label) },
+            selected = themeMode,
+            onSelect = viewModel::setThemeMode,
+            onDismiss = close
+        )
+
+        OpenDialog.HIJRI -> ChoiceDialog(
+            title = stringResource(R.string.hijri_date),
+            description = stringResource(R.string.hijri_description),
+            choices = (HijriDate.MIN_ADJUSTMENT..HijriDate.MAX_ADJUSTMENT).map {
+                Choice(it, HijriDate.format(LocalDate.now(), it), hijriShiftLabel(it))
+            },
+            selected = hijriAdjustment,
+            onSelect = viewModel::setHijriAdjustment,
+            onDismiss = close
+        )
+
+        OpenDialog.ADJUST -> location?.let { city ->
+            AdjustTimesDialog(
+                location = city,
+                timesFor = { PrayerTimeCalculator.calculateTimetable(
+                    it, LocalDate.now(PrayerTimeCalculator.zoneIdFor(it)), method, madhab, highLatitude
+                ).items.associate { item -> item.type to item.time.format(timeFormatter) } },
+                onSave = { viewModel.setAdjustments(city, it) },
+                onDismiss = close
+            )
+        }
+
+        OpenDialog.ALARM_CHECK -> AlarmCheckDialog(problems, close)
+        null -> Unit
+    }
+}
+
+private val HighLatitudeMethod.label: Int
+    get() = when (this) {
+        HighLatitudeMethod.TWILIGHT_ANGLE -> R.string.high_latitude_angle
+        HighLatitudeMethod.SEVENTH_OF_THE_NIGHT -> R.string.high_latitude_seventh
+        HighLatitudeMethod.MIDDLE_OF_THE_NIGHT -> R.string.high_latitude_middle
+    }
+
+@Composable
+private fun hijriShiftLabel(days: Int): String = stringResource(
+    when {
+        days <= -2 -> R.string.hijri_minus_2
+        days == -1 -> R.string.hijri_minus_1
+        days == 0 -> R.string.no_change
+        days == 1 -> R.string.hijri_plus_1
+        else -> R.string.hijri_plus_2
+    }
+)
+
+/** Minutes added to each prayer of one city, next to the time they result in. */
+@Composable
+private fun AdjustTimesDialog(
+    location: SavedLocation,
+    timesFor: (SavedLocation) -> Map<PrayerType, String>,
+    onSave: (PrayerTimeAdjustments) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var draft by remember { mutableStateOf(location.adjustments) }
+    val times = remember(draft) { timesFor(location.copy(adjustments = draft)) }
+    AppDialog(
+        title = stringResource(R.string.adjust_times),
+        onDismiss = onDismiss,
+        closeLabel = stringResource(R.string.cancel),
+        confirmButton = {
+            TextButton(onClick = { onSave(draft); onDismiss() }) {
+                Text(stringResource(R.string.save), color = GoldPrimary, fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Building blocks
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun SectionLabel(title: String, description: String? = null) {
-    Column(
-        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-            fontFamily = FontFamily.Serif,
-            color = TextPrimary,
-            fontWeight = FontWeight.SemiBold
+            text = stringResource(R.string.adjust_times_description, location.name),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            modifier = Modifier.padding(bottom = 8.dp)
         )
-        if (description != null) {
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(NavySurface)
-            .border(1.dp, NavyBorder, shape)
-            .padding(bottom = 4.dp)
-    ) { content() }
-}
-
-@Composable
-private fun ItemDivider() {
-    Box(
-        Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(NavyBorder.copy(alpha = 0.8f))
-    )
-}
-
-/** One row: gold icon, title + optional subtitle on the left, trailing content on the right. */
-/** − / +1 day / + control for the Hijri date adjustment. */
-@Composable
-private fun DayAdjuster(value: Int, onChange: (Int) -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        modifier = Modifier
-            .height(40.dp)
-            .clip(shape)
-            .border(1.dp, NavyBorder, shape),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AdjustButton("−", "One day earlier", enabled = value > HijriDate.MIN_ADJUSTMENT) { onChange(value - 1) }
-        Text(
-            text = if (value == 0) "0" else "%+d".format(value),
-            color = TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(32.dp),
-            textAlign = TextAlign.Center
-        )
-        AdjustButton("+", "One day later", enabled = value < HijriDate.MAX_ADJUSTMENT) { onChange(value + 1) }
-    }
-}
-
-@Composable
-private fun AdjustButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = symbol,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (enabled) TextPrimary else TextSecondary.copy(alpha = 0.4f)
-        )
-    }
-}
-
-@Composable
-private fun SettingsItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    onClick: (() -> Unit)? = null,
-    trailing: @Composable () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .then(
-                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
-                else Modifier
-            )
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = GoldPrimary,
-            modifier = Modifier.size(22.dp)
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                fontWeight = FontWeight.Bold
-            )
-            if (subtitle != null) {
+        val max = PrayerTimeAdjustments.MAX_MINUTES
+        PrayerType.entries.forEach { type ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = TextSecondary
+                    text = type.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = times[type].orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Stepper(
+                    title = type.displayName,
+                    value = draft.minutesFor(type),
+                    range = -max..max,
+                    editable = false,
+                    format = { if (it == 0) "0" else "%+d".format(it) },
+                    onChange = { draft = draft.with(type, it) }
                 )
             }
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) { trailing() }
     }
 }
 
-@Composable
-private fun StatusPill(text: String, positive: Boolean) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (positive) GreenActive else OnGoldContainer,
-        fontWeight = FontWeight.ExtraBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(99.dp))
-            .background(if (positive) GreenActiveContainer else GoldContainer)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    )
+private fun PrayerTimeAdjustments.with(type: PrayerType, minutes: Int) = when (type) {
+    PrayerType.FAJR -> copy(fajr = minutes)
+    PrayerType.DHUHR -> copy(dhuhr = minutes)
+    PrayerType.ASR -> copy(asr = minutes)
+    PrayerType.MAGHRIB -> copy(maghrib = minutes)
+    PrayerType.ISHA -> copy(isha = minutes)
 }
 
+/** Everything on the phone that could keep an alarm from waking the user, each with its fix. */
 @Composable
-private fun ActionButton(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 20.dp, vertical = 6.dp)
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(GoldPrimary)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = OnGold,
-            fontWeight = FontWeight.ExtraBold
-        )
+private fun AlarmCheckDialog(problems: List<AlarmProblem>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AppDialog(stringResource(R.string.alarm_check), onDismiss) {
+        if (problems.isEmpty()) {
+            Text(
+                text = stringResource(R.string.alarm_check_ok),
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextPrimary
+            )
+        }
+        problems.forEach { problem ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(problem.message),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { problem.openFix(context) }) {
+                    Text(stringResource(R.string.fix), color = GoldPrimary, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }

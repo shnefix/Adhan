@@ -3,6 +3,7 @@ package com.example.prayeralarm.ui.locations
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.prayeralarm.data.location.LookupResult
 import com.example.prayeralarm.data.repository.LocationRepository
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
 import com.example.prayeralarm.domain.calculator.PrayerCalculationSettings
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /** Raw text from the add/edit form, validated by [LocationsViewModel.saveLocation]. */
 data class LocationFormInput(
@@ -71,6 +73,29 @@ class LocationsViewModel(
     fun selectLocation(location: SavedLocation) {
         viewModelScope.launch {
             repository.setActiveLocation(location.id)
+        }
+    }
+
+    /**
+     * Saves a searched or detected place and makes it the active one. A saved city with the
+     * same name nearby is reused, because the phone's position differs a little every time.
+     */
+    fun addAndSelect(place: LookupResult) {
+        viewModelScope.launch {
+            val name = place.name.trim().take(50).ifBlank { "My location" }
+            val id = _uiState.value.locations.firstOrNull {
+                it.name.equals(name, ignoreCase = true) &&
+                    abs(it.latitude - place.latitude) < SAME_CITY_DEGREES &&
+                    abs(it.longitude - place.longitude) < SAME_CITY_DEGREES
+            }?.id ?: repository.addLocation(
+                SavedLocation(
+                    name = name,
+                    latitude = place.latitude,
+                    longitude = place.longitude,
+                    timeZoneId = place.timeZoneId
+                )
+            )
+            repository.setActiveLocation(id)
         }
     }
 
@@ -159,6 +184,11 @@ class LocationsViewModel(
             repository.deleteLocation(location)
             _uiState.update { it.copy(locationToDelete = null) }
         }
+    }
+
+    private companion object {
+        /** About 20 km. */
+        const val SAME_CITY_DEGREES = 0.2
     }
 
     class Factory(

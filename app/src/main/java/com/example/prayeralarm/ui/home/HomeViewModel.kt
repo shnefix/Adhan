@@ -213,19 +213,6 @@ class HomeViewModel(
         }
     }
 
-    fun togglePrayerNotification(prayerType: PrayerType) {
-        _uiState.update { state ->
-            val updated = state.prayerTimetable.map { item ->
-                if (item.type == prayerType) {
-                    item.copy(isNotificationEnabled = !item.isNotificationEnabled)
-                } else {
-                    item
-                }
-            }
-            state.copy(prayerTimetable = updated)
-        }
-    }
-
     class Factory(
         private val repository: LocationRepository,
         private val clock: Clock = Clock.systemUTC(),

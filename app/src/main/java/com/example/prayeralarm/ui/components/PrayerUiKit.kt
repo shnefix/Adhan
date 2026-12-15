@@ -1,25 +1,42 @@
 package com.example.prayeralarm.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,334 +45,387 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.unit.sp
+import com.example.prayeralarm.R
 import com.example.prayeralarm.ui.theme.GoldPrimary
+import com.example.prayeralarm.ui.theme.NavyBorder
 import com.example.prayeralarm.ui.theme.NavyCard
-import com.example.prayeralarm.ui.theme.NavyDark
+import com.example.prayeralarm.ui.theme.NavyInset
 import com.example.prayeralarm.ui.theme.NavySurface
+import com.example.prayeralarm.ui.theme.OnGold
 import com.example.prayeralarm.ui.theme.TextPrimary
 import com.example.prayeralarm.ui.theme.TextSecondary
-import com.example.prayeralarm.ui.theme.TextTertiary
 
-/** Minimal spacing tokens used across redesigned screens. */
-object PrayerSpacing {
-    val screenPadding = 16.dp
-    val sectionSpacing = 20.dp
-    var groupPadding = 16.dp
-    var itemSpacing = 12.dp
-    val iconSize = 20.dp
-    val iconContainerSize = 40.dp
-    val chipHeight = 28.dp
-    val dividerHeight = 1.dp
-}
+// The pieces every screen is built from, so titles, cards and rows look the same everywhere.
 
-/** Colors reused across redesigned UI components. */
-object PrayerUiColors {
-    val surface: Color @Composable get() = NavyCard
-    val border = Color(0xFF3A506B)
-    val active = Color(0xFF4CAF50)
-    val disabled = Color(0xFF78909C)
-    val containerActive = Color(0xFF1B3820)
-}
+private val CardShape = RoundedCornerShape(24.dp)
 
-/**
- * A section header: a prominent title with an optional supporting description.
- */
+/** Scrolling page with the standard margins. */
 @Composable
-fun PrayerSectionHeader(
-    title: String,
-    description: String? = null,
-    modifier: Modifier = Modifier
-) {
+fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
-            .padding(bottom = 12.dp)
-            .fillMaxWidth()
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-        )
-        if (description != null) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-        }
-    }
-}
-
-/**
- * A subtle divider between sections or rows.
- */
-@Composable
-fun PrayerDivider(modifier: Modifier = Modifier) {
-    Spacer(
-        modifier = modifier
-            .height(PrayerSpacing.dividerHeight)
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.outline)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
     )
 }
 
-/**
- * A grouped surface that wraps related settings rows with a border and rounded corners.
- */
 @Composable
-fun SettingsGroup(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(PrayerUiColors.surface)
-            .border(
-                width = PrayerSpacing.dividerHeight,
-                color = PrayerUiColors.border,
-                shape = RoundedCornerShape(16.dp)
-            )
-    ) {
-        content()
-    }
-}
-
-/**
- * A single settings row: leading icon, title, optional description, trailing value or control.
- *
- * The row is [48.dp] tall for accessible touch targets when [onClick] is provided.
- */
-@Composable
-fun SettingsRow(
-    icon: ImageVector? = null,
-    title: String,
-    description: String? = null,
-    value: String? = null,
-    trailing: @Composable () -> Unit = {},
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    val isClickable = onClick != null
-
-    val contentModifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 14.dp, horizontal = 16.dp)
-
-    Row(
-        modifier = modifier
-            .then(contentModifier)
-            .clip(RoundedCornerShape(12.dp))
-            .then(
-                if (isClickable) {
-                    Modifier.clickable(onClick = { onClick() })
-                } else {
-                    Modifier
-                }
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (icon != null) {
-            androidx.compose.material3.Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(PrayerSpacing.iconSize)
-                    .wrapContentSize(Alignment.Center),
-                tint = GoldPrimary
-            )
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
-            )
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
-                    maxLines = 2
+fun ScreenTitle(text: String, onBack: (() -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = GoldPrimary
                 )
             }
         }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineLarge,
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.SemiBold,
+            color = GoldPrimary,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
+        )
+    }
+}
 
+/** Small label above a card. */
+@Composable
+fun GroupLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
+        color = TextSecondary,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() }
+    )
+}
+
+@Composable
+fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(NavySurface)
+            .border(1.dp, NavyBorder, CardShape),
+        content = content
+    )
+}
+
+@Composable
+fun RowDivider() {
+    Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(NavyBorder))
+}
+
+/** One line of a [GroupCard]. With [onClick] the whole line is tappable and ends in an arrow. */
+@Composable
+fun SettingRow(
+    title: String,
+    subtitle: String? = null,
+    value: String? = null,
+    valueColor: Color = GoldPrimary,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            }
+        }
         if (value != null) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                textAlign = TextAlign.End
+                style = MaterialTheme.typography.bodyLarge,
+                color = valueColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 170.dp)
             )
         }
-
-        trailing()
-    }
-
-    if (isClickable) {
-        PrayerDivider(modifier = Modifier.padding(start = 16.dp))
-    }
-}
-
-/**
- * A small status chip showing enabled/active or disabled state.
- */
-@Composable
-fun StatusChip(
-    active: Boolean,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    val text = if (active) label else label
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(PrayerSpacing.chipHeight / 2))
-            .background(
-                color = if (active) PrayerUiColors.containerActive else Color(0xFF232F55)
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (active) PrayerUiColors.active else PrayerUiColors.disabled,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
-        )
-    }
-}
-
-/**
- * A primary toggle row: leading label + description, trailing switch.
- */
-@Composable
-fun PrayerToggleRow(
-    title: String,
-    description: String? = null,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+        trailing?.invoke()
+        if (onClick != null) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = TextSecondary,
+                modifier = Modifier.size(20.dp)
             )
-            if (description != null) {
+        }
+    }
+}
+
+@Composable
+fun AppSwitch(checked: Boolean, description: String, onChange: (Boolean) -> Unit) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onChange,
+        modifier = Modifier.semantics { contentDescription = description },
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = OnGold,
+            checkedTrackColor = GoldPrimary,
+            checkedBorderColor = GoldPrimary,
+            uncheckedThumbColor = TextSecondary,
+            uncheckedTrackColor = NavyCard,
+            uncheckedBorderColor = NavyBorder
+        )
+    )
+}
+
+/** Choice between a few options of which exactly one is active. */
+@Composable
+fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(NavyInset)
+            .border(1.dp, NavyBorder, shape)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        options.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (selected) GoldPrimary else Color.Transparent)
+                    .selectable(selected = selected, role = Role.RadioButton) { onSelect(index) }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    text = label,
+                    fontSize = 15.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) OnGold else TextSecondary,
+                    textAlign = TextAlign.Center
                 )
             }
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = androidx.compose.material3.SwitchDefaults.colors(
-                checkedThumbColor = NavyDark,
-                uncheckedThumbColor = TextPrimary,
-                checkedTrackColor = GoldPrimary,
-                uncheckedTrackColor = PrayerUiColors.border
-            )
-        )
     }
-    PrayerDivider(modifier = Modifier.padding(start = 16.dp))
 }
 
 /**
- * An empty state illustration: icon, title, and supporting description.
+ * [-] value [+]. With [editable] the number can also be tapped and typed. A [step] above 1
+ * moves between its multiples, so with 5 the number after 22 is 25 and not 27.
  */
 @Composable
-fun EmptyState(
-    icon: ImageVector,
+fun Stepper(
     title: String,
-    description: String? = null,
-    modifier: Modifier = Modifier
+    value: Int,
+    range: IntRange,
+    step: Int = 1,
+    editable: Boolean = true,
+    format: (Int) -> String = { it.toString() },
+    onChange: (Int) -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 24.dp, horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        androidx.compose.material3.Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = TextTertiary
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
+    // What is being typed. [value] comes back late from storage and must not overwrite it.
+    var typed by remember { mutableStateOf<String?>(null) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", stringResource(R.string.decrease_value, title), value > range.first) {
+            typed = null
+            onChange((Math.floorDiv(value - 1, step) * step).coerceIn(range))
+        }
+        val style = TextStyle(
             color = TextPrimary,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-            textAlign = TextAlign.Center
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            fontFeatureSettings = "tnum"
         )
-        if (description != null) {
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-                textAlign = TextAlign.Center,
-                maxLines = 2
+        if (editable) {
+            BasicTextField(
+                value = typed ?: value.toString(),
+                onValueChange = { input ->
+                    val digits = input.filter { it.isDigit() }.take(3)
+                    typed = digits
+                    digits.toIntOrNull()?.takeIf { it in range }?.let(onChange)
+                },
+                singleLine = true,
+                textStyle = style,
+                cursorBrush = SolidColor(GoldPrimary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier
+                    .width(44.dp)
+                    .semantics { contentDescription = title }
+                    .onFocusChanged { if (!it.isFocused) typed = null }
             )
+        } else {
+            Text(format(value), style = style, modifier = Modifier.widthIn(min = 36.dp))
+        }
+        StepButton("+", stringResource(R.string.increase_value, title), value < range.last) {
+            typed = null
+            onChange(((Math.floorDiv(value, step) + 1) * step).coerceIn(range))
         }
     }
 }
 
-/**
- * An error banner shown inline when configuration is invalid.
- */
 @Composable
-fun ErrorBanner(
-    message: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(12.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF3A1F1F))
-            .border(
-                width = 1.dp,
-                color = Color(0xFF7F1D1D),
-                shape = RoundedCornerShape(12.dp)
-            )
+private fun StepButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(6.dp)
+            .clip(CircleShape)
+            .background(NavyCard),
+        contentAlignment = Alignment.Center
     ) {
         Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFFFFB4AB),
-            maxLines = 3
+            text = symbol,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (enabled) TextPrimary else TextSecondary.copy(alpha = 0.4f)
         )
     }
+}
+
+/** Dialog with the app's shape, colours and title style. */
+@Composable
+fun AppDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    closeLabel: String = stringResource(R.string.close),
+    titleColor: Color = GoldPrimary,
+    confirmButton: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val close = @Composable {
+        TextButton(onClick = onDismiss) { Text(closeLabel, color = TextSecondary) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = NavySurface,
+        shape = CardShape,
+        modifier = Modifier.border(1.dp, NavyBorder, CardShape),
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = FontFamily.Serif,
+                color = titleColor
+            )
+        },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), content = content)
+        },
+        confirmButton = confirmButton ?: close,
+        dismissButton = if (confirmButton != null) close else null
+    )
+}
+
+data class Choice<T>(val value: T, val label: String, val detail: String? = null)
+
+/** Pick one of [choices]; picking applies it and closes the dialog. */
+@Composable
+fun <T> ChoiceDialog(
+    title: String,
+    choices: List<Choice<T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+    description: String? = null
+) {
+    AppDialog(title, onDismiss) {
+        if (description != null) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
+        Column(Modifier.selectableGroup()) {
+            choices.forEach { choice ->
+                val isSelected = choice.value == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = isSelected, role = Role.RadioButton) {
+                            onSelect(choice.value)
+                            onDismiss()
+                        }
+                        .heightIn(min = 52.dp)
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = null,
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = GoldPrimary,
+                            unselectedColor = TextSecondary
+                        )
+                    )
+                    Column {
+                        Text(
+                            choice.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (isSelected) GoldPrimary else TextPrimary
+                        )
+                        choice.detail?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Shown inline when a setting could not be loaded or saved. */
+@Composable
+fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(14.dp)
+    )
 }

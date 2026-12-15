@@ -8,17 +8,12 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,10 +36,9 @@ import androidx.core.content.IntentCompat
 import com.example.prayeralarm.alarm.AlarmSounds
 import com.example.prayeralarm.alarm.PickedSound
 import com.example.prayeralarm.alarm.SoundPreviewPlayer
+import com.example.prayeralarm.ui.components.AppDialog
 import com.example.prayeralarm.ui.theme.GoldPrimary
-import com.example.prayeralarm.ui.theme.NavyBorder
-import com.example.prayeralarm.ui.theme.NavyDark
-import com.example.prayeralarm.ui.theme.NavySurface
+import com.example.prayeralarm.ui.theme.OnGold
 import com.example.prayeralarm.ui.theme.TextPrimary
 import com.example.prayeralarm.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
@@ -117,80 +111,10 @@ fun AlarmSoundDialog(
         onDismiss()
     }
 
-    val shape = RoundedCornerShape(20.dp)
-    AlertDialog(
-        onDismissRequest = dismiss,
-        containerColor = NavySurface,
-        shape = shape,
-        modifier = Modifier.border(1.dp, NavyBorder, shape),
-        title = {
-            Text(
-                text = stringResource(R.string.alarm_sound),
-                style = MaterialTheme.typography.titleLarge,
-                color = GoldPrimary,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SoundRow(
-                    label = stringResource(R.string.current),
-                    name = currentName ?: if (currentUriString == null) "Default alarm sound" else "Custom sound",
-                    playing = preview.playing && pending == null,
-                    onPreview = { preview.toggle(uriOf(currentUriString)) }
-                )
-                pending?.let { sound ->
-                    SoundRow(
-                        label = stringResource(R.string.str_new),
-                        name = sound.name,
-                        playing = preview.playing,
-                        onPreview = { preview.toggle(uriOf(sound.uriString)) }
-                    )
-                }
-                (message ?: preview.error)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-                if (importing) {
-                    Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                }
-
-                Spacer(Modifier.height(4.dp))
-                OutlinedButton(
-                    onClick = {
-                        val existing = uriOf(currentUriString)?.takeIf { it.scheme == "content" }
-                            ?: AlarmSounds.defaultUri(context)
-                        systemPicker.launch(
-                            Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Alarm sound")
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing)
-                            }
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.device_sounds), color = TextPrimary) }
-                OutlinedButton(
-                    onClick = { filePicker.launch(arrayOf("audio/*")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.choose_audio_file), color = TextPrimary) }
-                OutlinedButton(
-                    onClick = { setPending(PickedSound(null, "Default alarm sound")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.restore_default_sound), color = TextPrimary) }
-                Text(
-                    text = stringResource(R.string.previews_play_on_the_alarm_volume),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
-        },
+    AppDialog(
+        title = stringResource(R.string.alarm_sound),
+        onDismiss = dismiss,
+        closeLabel = stringResource(R.string.cancel),
         confirmButton = {
             Button(
                 enabled = pending != null && preview.error == null && !importing,
@@ -201,13 +125,62 @@ fun AlarmSoundDialog(
                         AlarmSounds.deleteUnusedCustom(context, sound.uriString)
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = NavyDark)
+                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = OnGold)
             ) { Text(stringResource(R.string.use_this_sound), fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = {
-            TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel), color = TextSecondary) }
         }
-    )
+    ) {
+        SoundRow(
+            label = stringResource(R.string.current),
+            name = currentName ?: if (currentUriString == null) "Default alarm sound" else "Custom sound",
+            playing = preview.playing && pending == null,
+            onPreview = { preview.toggle(uriOf(currentUriString)) }
+        )
+        pending?.let { sound ->
+            SoundRow(
+                label = stringResource(R.string.str_new),
+                name = sound.name,
+                playing = preview.playing,
+                onPreview = { preview.toggle(uriOf(sound.uriString)) }
+            )
+        }
+        (message ?: preview.error)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        if (importing) {
+            Text(stringResource(R.string.importing), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        }
+
+        Spacer(Modifier.height(4.dp))
+        OutlinedButton(
+            onClick = {
+                val existing = uriOf(currentUriString)?.takeIf { it.scheme == "content" }
+                    ?: AlarmSounds.defaultUri(context)
+                systemPicker.launch(
+                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Alarm sound")
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing)
+                    }
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.device_sounds), color = TextPrimary) }
+        OutlinedButton(
+            onClick = { filePicker.launch(arrayOf("audio/*")) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.choose_audio_file), color = TextPrimary) }
+        OutlinedButton(
+            onClick = { setPending(PickedSound(null, "Default alarm sound")) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.restore_default_sound), color = TextPrimary) }
+        Text(
+            text = stringResource(R.string.previews_play_on_the_alarm_volume),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary
+        )
+    }
 }
 
 @Composable

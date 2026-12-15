@@ -8,6 +8,20 @@ All notable changes, fixes, and milestones across the 10 stages of the Adhan dev
 
 ---
 
+## [Release 1.3 (versionCode 4)] — 2026-12-16
+
+### Changed
+- New home screen: the next prayer in the sky above a mosque, with a crescent at night and a sun that crosses the sky by day. Below it, the five prayers sit on a curve that fills with gold as the day passes.
+- Fajr Alarms shows when the alarm rings, one switch, and one choice between Before Fajr, Qiyam and Around Fajr. It asks for the notification permission when the alarm is turned on.
+- Settings is a short list; explanations and options open in dialogs. Permission and battery checks are one "Alarm check" row, and prayer times can be adjusted there.
+- Locations: search and "Use my current location" are on the screen, and a found city is saved and selected. Edit and Delete are in a menu, and Back returns to Settings.
+- All screens share the same titles, cards and spacing, in both themes.
+
+### Fixed
+- The "Prayer Times" tab name is no longer cut off with large text.
+
+---
+
 ## [Release 1.2 (versionCode 3)] — 2026-12-15
 
 ### Added

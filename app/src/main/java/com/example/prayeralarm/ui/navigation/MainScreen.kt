@@ -3,12 +3,9 @@ package com.example.prayeralarm.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -16,10 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,9 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,7 +50,6 @@ import com.example.prayeralarm.ui.settings.SettingsViewModel
 import com.example.prayeralarm.ui.theme.GoldPrimary
 import com.example.prayeralarm.ui.theme.NavyBar
 import com.example.prayeralarm.ui.theme.NavyBorder
-import com.example.prayeralarm.ui.theme.NavyCard
 import com.example.prayeralarm.alarm.AlarmProblem
 import com.example.prayeralarm.ui.alarms.rememberAlarmProblems
 import com.example.prayeralarm.ui.theme.NavyDark
@@ -143,7 +136,14 @@ fun MainScreen() {
                 screens = screens,
                 // Locations is opened from Settings, so keep the Settings tab lit there.
                 selectedRoute = if (currentRoute == Screen.Locations.route) Screen.Settings.route else currentRoute,
-                onSelect = { navigateToTopLevel(it.route) }
+                onSelect = {
+                    // Restoring the Settings tab would bring Locations straight back.
+                    if (it == Screen.Settings && currentRoute == Screen.Locations.route) {
+                        navController.popBackStack()
+                    } else {
+                        navigateToTopLevel(it.route)
+                    }
+                }
             )
         }
     ) { innerPadding ->
@@ -158,10 +158,7 @@ fun MainScreen() {
                 HomeScreen(
                     uiState = uiState,
                     // Only the worst one, so the screen still fits; the Alarms tab lists all.
-                    alarmProblem = problems.firstOrNull { it != AlarmProblem.BATTERY_RESTRICTED },
-                    onToggleNotification = { prayerType ->
-                        homeViewModel.togglePrayerNotification(prayerType)
-                    }
+                    alarmProblem = problems.firstOrNull { it != AlarmProblem.BATTERY_RESTRICTED }
                 )
             }
 
@@ -169,6 +166,8 @@ fun MainScreen() {
                 val locationsUiState by locationsViewModel.uiState.collectAsState()
                 LocationsScreen(
                     uiState = locationsUiState,
+                    onBack = { navController.popBackStack() },
+                    onPlaceFound = locationsViewModel::addAndSelect,
                     onSelectLocation = { location ->
                         locationsViewModel.selectLocation(location)
                     },
@@ -202,8 +201,10 @@ fun MainScreen() {
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     viewModel = settingsViewModel,
-                    alarmPlanViewModel = alarmPlanViewModel,
-                    onLocationChange = { navigateToTopLevel(Screen.Locations.route) }
+                    // On top of Settings, so Back returns there.
+                    onLocationChange = {
+                        navController.navigate(Screen.Locations.route) { launchSingleTop = true }
+                    }
                 )
             }
         }
@@ -220,6 +221,7 @@ private fun FloatingBottomBar(
     val shape = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier
+            .background(NavyDark)
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .fillMaxWidth()
@@ -247,6 +249,7 @@ private fun RowScope.BarItem(
     onClick: () -> Unit
 ) {
     val contentColor = if (selected) OnGold else TextSecondary
+    val fontScale = LocalDensity.current.fontScale
     Column(
         modifier = Modifier
             .weight(1f)
@@ -266,49 +269,11 @@ private fun RowScope.BarItem(
         Text(
             text = screen.title,
             color = contentColor,
-            fontSize = 12.sp,
+            // A third of the bar can't hold "Prayer Times" at the largest text sizes.
+            fontSize = 12.sp * (minOf(fontScale, 1.15f) / fontScale),
+            softWrap = false,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
             maxLines = 1
         )
-    }
-}
-
-@Composable
-fun PlaceholderScreen(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = NavyCard),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = GoldPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
     }
 }

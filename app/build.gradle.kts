@@ -26,8 +26,8 @@ android {
         targetSdk = 36
         // Increase versionCode for every APK you share: phones only install an update
         // whose versionCode is higher than the installed one.
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
