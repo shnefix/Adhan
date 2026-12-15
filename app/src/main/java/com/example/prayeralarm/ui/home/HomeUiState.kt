@@ -2,6 +2,7 @@ package com.example.prayeralarm.ui.home
 
 import com.example.prayeralarm.domain.model.SavedLocation
 import java.time.LocalDate
+import java.time.ZonedDateTime
 
 /**
  * Immutable UI State representing everything required to render the Home Screen.
@@ -26,6 +27,10 @@ data class HomeUiState(
     val remainingMinutes: Long = 15,
     val remainingSeconds: Long = 40,
     val prayerTimetable: List<PrayerScheduleItem> = emptyList(),
+    /** True between Isha and midnight, when every row of today's timetable has passed. */
+    val isPastAllPrayers: Boolean = false,
+    /** Fajr today and on the next two days, in the location's timezone. */
+    val fajrTimes: List<ZonedDateTime> = emptyList(),
     val isSampleData: Boolean = true,
     val isLoading: Boolean = false,
     val errorMessage: String? = null

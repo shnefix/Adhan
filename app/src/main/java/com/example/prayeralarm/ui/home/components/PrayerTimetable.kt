@@ -37,7 +37,8 @@ private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 fun PrayerTimetable(
     timetable: List<PrayerScheduleItem>,
     onToggleNotification: (PrayerType) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isPastAllPrayers: Boolean = false
 ) {
     val nextIndex = timetable.indexOfFirst { it.isNextPrayer }
 
@@ -46,7 +47,7 @@ fun PrayerTimetable(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         timetable.forEachIndexed { index, item ->
-            val passed = if (nextIndex == -1) true else index < nextIndex
+            val passed = if (nextIndex == -1) isPastAllPrayers else index < nextIndex
             PrayerTimetableRow(
                 item = item,
                 isPassed = passed,

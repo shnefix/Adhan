@@ -7,6 +7,7 @@ import com.example.prayeralarm.data.preferences.ThemeMode
 import com.example.prayeralarm.data.preferences.UserPreferencesManager
 import com.example.prayeralarm.data.repository.LocationRepository
 import com.batoulapps.adhan.Madhab
+import com.example.prayeralarm.domain.calculator.HighLatitudeMethod
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
 import com.example.prayeralarm.domain.model.SavedLocation
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,17 @@ class SettingsViewModel(
     val themeMode: Flow<ThemeMode> = preferencesManager?.themeMode ?: flowOf(ThemeMode.DARK)
     fun setThemeMode(mode: ThemeMode) {
         preferencesManager?.let { viewModelScope.launch { it.setThemeMode(mode) } }
+    }
+
+    val highLatitude: Flow<HighLatitudeMethod> =
+        preferencesManager?.highLatitude ?: flowOf(HighLatitudeMethod.DEFAULT)
+    fun setHighLatitude(method: HighLatitudeMethod) {
+        preferencesManager?.let { viewModelScope.launch { it.setHighLatitude(method) } }
+    }
+
+    val countdownEnabled: Flow<Boolean> = preferencesManager?.countdownEnabled ?: flowOf(false)
+    fun setCountdownEnabled(enabled: Boolean) {
+        preferencesManager?.let { viewModelScope.launch { it.setCountdownEnabled(enabled) } }
     }
 
     fun setMadhab(m: Madhab) { preferencesManager?.let { viewModelScope.launch { it.setMadhab(m) } } }

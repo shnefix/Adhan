@@ -48,6 +48,7 @@
 
         <activity
             android:name=".alarm.AlarmRingActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
@@ -58,12 +59,20 @@
 
         <receiver
             android:name=".alarm.PrayerAlarmReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".alarm.EveningCheckReceiver"
+            android:directBootAware="true"
             android:exported="false" />
         <receiver
             android:name=".alarm.PrayerAlarmRecoveryReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
@@ -73,6 +82,7 @@
 
         <service
             android:name=".alarm.AlarmRingService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <service

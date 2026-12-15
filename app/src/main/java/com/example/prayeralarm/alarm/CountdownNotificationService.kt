@@ -85,12 +85,12 @@ class CountdownNotificationService : Service() {
         val application = applicationContext as PrayerAlarmApplication
         updateJob = serviceScope.launch {
             combine(
-                application.alarmPlanPreferences.config,
+                application.preferencesManager.countdownEnabled,
                 application.locationRepository.getActiveLocation(),
                 application.preferencesManager.calculationSettings
-            ) { config, location, settings -> Triple(config, location, settings) }
-                .collectLatest { (config, location, settings) ->
-                    if (!config.enabled) {
+            ) { enabled, location, settings -> Triple(enabled, location, settings) }
+                .collectLatest { (enabled, location, settings) ->
+                    if (!enabled) {
                         stopSelf()
                         return@collectLatest
                     }
@@ -119,8 +119,8 @@ class CountdownNotificationService : Service() {
         val clock = Clock.systemUTC()
         val zone = PrayerTimeCalculator.zoneIdFor(location)
         val currentDate = LocalDate.now(clock.withZone(zone))
-        val today = PrayerTimeCalculator.calculateTimetable(location, currentDate, settings.method, settings.madhab)
-        val tomorrow = PrayerTimeCalculator.calculateTimetable(location, currentDate.plusDays(1), settings.method, settings.madhab)
+        val today = PrayerTimeCalculator.calculateTimetable(location, currentDate, settings.method, settings.madhab, settings.highLatitude)
+        val tomorrow = PrayerTimeCalculator.calculateTimetable(location, currentDate.plusDays(1), settings.method, settings.madhab, settings.highLatitude)
         val now = Instant.now(clock)
         val countdown = PrayerTimeCalculator.computeNextPrayerAndCountdown(
             location = location,
@@ -170,7 +170,12 @@ class CountdownNotificationService : Service() {
                 return
             }
             val intent = Intent(context, CountdownNotificationService::class.java)
-            ContextCompat.startForegroundService(context, intent)
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (e: IllegalStateException) {
+                // Not allowed from the background right now; the next app start shows it again.
+                Log.w(TAG, "Countdown start refused", e)
+            }
         }
 
         fun stop(context: Context) {

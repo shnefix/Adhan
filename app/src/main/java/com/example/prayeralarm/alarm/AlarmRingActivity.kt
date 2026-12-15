@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.LinearEasing
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import com.example.prayeralarm.PrayerAlarmApplication
 import com.example.prayeralarm.domain.calculator.PrayerTimeCalculator
 import com.example.prayeralarm.domain.model.PrayerType
@@ -73,6 +75,8 @@ import com.example.prayeralarm.ui.theme.TextSecondary
 import com.example.prayeralarm.ui.theme.TextTertiary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -108,16 +112,29 @@ class AlarmRingActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
+        // Back must not hide the stop button while the alarm keeps ringing.
+        onBackPressedDispatcher.addCallback(this) { }
+        // Close when the alarm ends (button, notification action or timeout). Collected here
+        // rather than in Compose, which pauses in the background: a leftover screen would
+        // otherwise be reused, with its stop button already disabled, by the next alarm.
+        // Opened by the backup notification: the service is not ringing yet, so start it.
+        val startedHere = savedInstanceState == null && AlarmRingState.ringing.value == null &&
+            AlarmRingService.startFromFallback(this, intent)
+        lifecycleScope.launch {
+            if (startedHere) withTimeoutOrNull(5_000L) { AlarmRingState.ringing.first { it != null } }
+            AlarmRingState.ringing.first { it == null }
+            finish()
+        }
         setContent {
             PrayerAlarmTheme(darkTheme = true) {
-                RingScreen(onFinished = { finish() })
+                RingScreen()
             }
         }
     }
 }
 
 @Composable
-private fun RingScreen(onFinished: () -> Unit) {
+private fun RingScreen() {
     val info by AlarmRingState.ringing.collectAsState()
     val context = LocalContext.current
     val clockFormat = remember { DateTimeFormatter.ofPattern("HH:mm") }
@@ -134,21 +151,23 @@ private fun RingScreen(onFinished: () -> Unit) {
         }
     }
 
-    // Today's Fajr at the active location, for the "Fajr 05:15 · in 20 min" line.
+    // The Fajr this alarm belongs to at the active location, for the "Fajr 05:15 · in 20 min" line.
     LaunchedEffect(Unit) {
+        if (!context.isUserUnlocked()) return@LaunchedEffect // location not readable yet
         val app = context.applicationContext as PrayerAlarmApplication
         val location = app.locationRepository.getActiveLocation().first() ?: return@LaunchedEffect
         val settings = app.preferencesManager.calculationSettings.first()
         val today = LocalDate.now(PrayerTimeCalculator.zoneIdFor(location))
         fajr = runCatching {
-            PrayerTimeCalculator.calculateTimetable(location, today, settings.method, settings.madhab)
-                .prayerDateTimes[PrayerType.FAJR]
+            // A Qiyam alarm can ring in the evening, when today's Fajr is long past: alarms
+            // after Fajr ring within minutes of it, so later than an hour means tomorrow's.
+            listOf(today, today.plusDays(1)).firstNotNullOfOrNull { date ->
+                PrayerTimeCalculator
+                    .calculateTimetable(location, date, settings.method, settings.madhab, settings.highLatitude)
+                    .prayerDateTimes[PrayerType.FAJR]
+                    ?.takeIf { it.plusHours(1).isAfter(ZonedDateTime.now(it.zone)) }
+            }
         }.getOrNull()
-    }
-
-    // The alarm was stopped (button, notification action, or timeout): close this screen.
-    LaunchedEffect(info) {
-        if (info == null) onFinished()
     }
 
     Box(
@@ -362,7 +381,7 @@ private fun Footer() {
         )
         Spacer(Modifier.height(18.dp))
         Text(
-            text = stringResource(R.string.stopping_also_cancels_today_s_remaining),
+            text = stringResource(R.string.stopping_keeps_later_alarms),
             fontSize = 12.sp,
             color = TextPrimary.copy(alpha = 0.6f),
             textAlign = TextAlign.Center,

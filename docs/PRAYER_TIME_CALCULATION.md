@@ -15,7 +15,7 @@ The app uses one named convention, `PrayerCalculationMethod.TUNISIA`:
 | Fajr angle | 18.0° below the horizon |
 | Isha angle | 18.0° below the horizon |
 | Asr | Standard shadow factor (`Madhab.SHAFI`, also used by the Maliki convention) |
-| High-latitude rule | None (Tunisia is far from the polar circles) |
+| High-latitude rule | Angle-based by default; 1/7 of the night or middle of the night in Settings (never reached in Tunisia) |
 | Calculation library | Batoul Apps Adhan 1.2.1 (Jean Meeus algorithms) |
 
 This preserves the convention that was already configured before the audit. It is
@@ -172,8 +172,6 @@ event so that harmless library/rounding changes do not create a brittle build.
   rounding, safety margins, or a different Asr convention.
 - **No elevation correction:** coordinates are used at sea level. Elevation can
   shift sunrise/sunset slightly at high altitude.
-- **No high-latitude fallback rule:** this is acceptable for Tunisia but would
-  need a policy for polar locations.
 - **No geocoding:** locations are entered manually; there is no provider/API key.
 - **Minute display:** the UI displays `HH:mm`; seconds are retained internally for
   countdowns but not shown in the timetable.

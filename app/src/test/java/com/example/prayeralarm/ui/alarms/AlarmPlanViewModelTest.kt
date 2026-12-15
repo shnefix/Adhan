@@ -31,8 +31,10 @@ class AlarmPlanViewModelTest {
         kotlinx.coroutines.Dispatchers.resetMain()
     }
 
-    private class FakeAlarmPlanPreferences : AlarmPlanPreferences {
-        override val config = MutableStateFlow(AlarmPlanConfig.DEFAULT)
+    private class FakeAlarmPlanPreferences(
+        initial: AlarmPlanConfig = AlarmPlanConfig.DEFAULT
+    ) : AlarmPlanPreferences {
+        override val config = MutableStateFlow(initial)
         override suspend fun setConfig(config: AlarmPlanConfig) {
             this.config.value = config
         }
@@ -53,6 +55,21 @@ class AlarmPlanViewModelTest {
         advanceUntilIdle()
         assertEquals(true, viewModel.config.value.beforeFajrEnabled)
         assertEquals(false, viewModel.config.value.qiyamEnabled)
+    }
+
+    @Test
+    fun changeBeforeSettingsAreLoaded_keepsTheSavedOnes() = runTest {
+        val store = FakeAlarmPlanPreferences(
+            AlarmPlanConfig(beforeFajrMinutes = 45, soundUri = "content://mine", soundName = "Mine")
+        )
+        val viewModel = AlarmPlanViewModel(store)
+
+        viewModel.setEnabled(true) // nothing has been loaded yet
+        advanceUntilIdle()
+
+        assertEquals(true, store.config.value.enabled)
+        assertEquals(45, store.config.value.beforeFajrMinutes)
+        assertEquals("content://mine", store.config.value.soundUri)
     }
 
     @Test

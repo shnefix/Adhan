@@ -11,6 +11,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
 import java.time.temporal.ChronoUnit
 import java.util.Date
 import kotlin.math.abs
@@ -40,7 +42,8 @@ data class CalculatedTimetable(
     val locationZoneId: ZoneId,
     val calculationMethod: PrayerCalculationMethod,
     val madhab: Madhab,
-    val usedNearestLatitude: Boolean = false
+    val usedNearestLatitude: Boolean = false,
+    val highLatitude: HighLatitudeMethod = HighLatitudeMethod.DEFAULT
 )
 
 /**
@@ -52,7 +55,9 @@ data class NextPrayerCountdown(
     val remainingHours: Long,
     val remainingMinutes: Long,
     val remainingSeconds: Long,
-    val isPastAllPrayersForDay: Boolean = false
+    val isPastAllPrayersForDay: Boolean = false,
+    /** True after midnight while last night's Isha is still to come (northern summers). */
+    val isPreviousDayIsha: Boolean = false
 )
 
 /**
@@ -70,6 +75,13 @@ object PrayerTimeCalculator {
      * Just below the Arctic/Antarctic circle the sun rises and sets every day of the year.
      */
     const val NEAREST_LATITUDE = 65.0
+
+    /** Umm al-Qura moves Isha from 90 to 120 minutes after Maghrib during Ramadan. */
+    private const val UMM_AL_QURA_RAMADAN_ISHA_MINUTES = 120
+
+    /** By the Umm al-Qura calendar itself, so the user's Hijri date adjustment does not apply. */
+    private fun isRamadan(date: LocalDate): Boolean =
+        runCatching { HijrahDate.from(date).get(ChronoField.MONTH_OF_YEAR) == 9 }.getOrDefault(false)
 
     /** Safe fallback only for corrupt persisted data; valid user input is validated before saving. */
     private val FALLBACK_ZONE: ZoneId = ZoneId.of("Africa/Tunis")
@@ -99,16 +111,22 @@ object PrayerTimeCalculator {
         location: SavedLocation,
         date: LocalDate,
         method: PrayerCalculationMethod = PrayerCalculationMethod.DEFAULT,
-        madhab: Madhab = Madhab.SHAFI
+        madhab: Madhab = Madhab.SHAFI,
+        highLatitude: HighLatitudeMethod = HighLatitudeMethod.DEFAULT
     ): CalculatedTimetable {
         val zoneId = zoneIdFor(location)
         val effectiveMethod = location.calculationMethod ?: method
         val dateComponents = DateComponents(date.year, date.monthValue, date.dayOfMonth)
 
+        val parameters = effectiveMethod.createParameters(madhab, highLatitude)
+        if (effectiveMethod == PrayerCalculationMethod.UMM_AL_QURA && isRamadan(date)) {
+            parameters.ishaInterval = UMM_AL_QURA_RAMADAN_ISHA_MINUTES
+        }
+
         fun adhanTimesAt(latitude: Double) = com.batoulapps.adhan.PrayerTimes(
             Coordinates(latitude, location.longitude),
             dateComponents,
-            effectiveMethod.createParameters(madhab)
+            parameters
         )
 
         // Fajr/Isha at high latitudes are already handled by Adhan's HighLatitudeRule; what it
@@ -167,7 +185,8 @@ object PrayerTimeCalculator {
             locationZoneId = zoneId,
             calculationMethod = effectiveMethod,
             madhab = madhab,
-            usedNearestLatitude = polar
+            usedNearestLatitude = polar,
+            highLatitude = highLatitude
         )
     }
 
@@ -197,6 +216,36 @@ object PrayerTimeCalculator {
         todayTimetable: CalculatedTimetable,
         tomorrowTimetable: CalculatedTimetable? = null
     ): NextPrayerCountdown {
+        // On short summer nights Isha can fall after midnight; it must not be skipped when
+        // the date changes.
+        if (now.isBefore(getValue(todayTimetable.prayerDateTimes, PrayerType.FAJR).toInstant())) {
+            val lastIsha = getValue(
+                calculateTimetable(
+                    location,
+                    currentDate.minusDays(1),
+                    todayTimetable.calculationMethod,
+                    todayTimetable.madhab,
+                    todayTimetable.highLatitude
+                ).prayerDateTimes,
+                PrayerType.ISHA
+            )
+            if (lastIsha.toInstant().isAfter(now)) {
+                val seconds = java.time.Duration.between(now, lastIsha.toInstant()).seconds
+                return NextPrayerCountdown(
+                    nextPrayerItem = PrayerScheduleItem(
+                        type = PrayerType.ISHA,
+                        time = lastIsha.toLocalTime(),
+                        isNextPrayer = true
+                    ),
+                    nextPrayerDateTime = lastIsha,
+                    remainingHours = seconds / 3600,
+                    remainingMinutes = (seconds % 3600) / 60,
+                    remainingSeconds = seconds % 60,
+                    isPreviousDayIsha = true
+                )
+            }
+        }
+
         // Ordered list of today's prayers
         val prayersToday = listOf(
             PrayerType.FAJR, PrayerType.DHUHR, PrayerType.ASR, PrayerType.MAGHRIB, PrayerType.ISHA
@@ -224,7 +273,8 @@ object PrayerTimeCalculator {
                 location,
                 tomorrow,
                 todayTimetable.calculationMethod,
-                todayTimetable.madhab
+                todayTimetable.madhab,
+                todayTimetable.highLatitude
             )
             targetPrayerType = PrayerType.FAJR
             targetZdt = getValue(nextDayTimetable.prayerDateTimes, PrayerType.FAJR)

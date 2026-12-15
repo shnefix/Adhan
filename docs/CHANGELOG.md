@@ -4,6 +4,41 @@ All notable changes, fixes, and milestones across the 10 stages of the Adhan dev
 
 ---
 
+## [Unreleased]
+
+---
+
+## [Release 1.2 (versionCode 3)] — 2026-12-15
+
+### Added
+- Alarms ring after an overnight restart even if the phone has not been unlocked yet (default alarm sound until the first unlock).
+- Evening check (around 21:00) that warns when the next alarm would not be heard or seen: alarms not allowed, very low alarm volume, total silence, blocked notifications or full-screen alarms, battery restrictions. The same warnings appear in the app with a Fix button.
+- If no alarm sound can be played, the alarm beeps instead of only vibrating.
+- Separate switch for the next-prayer countdown notification, which no longer needs Fajr alarms to be on. Until it is used, it follows the alarm switch as before.
+- "Short summer nights" setting: which rule limits Fajr and Isha at high latitudes (angle-based by default, 1/7 of the night, middle of the night).
+
+### Fixed
+- Summer Fajr and Isha at high latitudes no longer fall on the same minute (Paris, 21 June: Fajr 01:52 is now 03:26). Tunisian times are unchanged.
+- When Isha falls after midnight, the countdown no longer skips it at the date change.
+- Alarms are no longer skipped or cancelled when the settings can't be read; damaged settings keep alarms on if they were scheduled.
+- If Android refuses to start the ringing service, the backup notification now rings, and opening it starts the normal alarm.
+- Changing an alarm setting right after opening the app can no longer replace the saved settings with defaults.
+- The selected city is kept when the app is restored on another phone.
+- Settings buttons no longer crash on phones that lack the system screen they open.
+- Umm al-Qura Isha is 120 minutes after Maghrib during Ramadan.
+- The home screen scrolls when large text or a warning doesn't fit.
+- The Alarms screen shows the next alarm and its day instead of today's past times.
+- A Qiyam alarm that rings in the evening counts down to tomorrow's Fajr instead of showing how long ago today's was.
+- Screen readers announce what each switch and +/- button changes.
+- The alarm plays softly during a phone call and gets loud again when it ends.
+- The home screen progress ring now fills up between prayers.
+- The Alarms screen no longer says Stop cancels the rest of the day's alarms.
+- Alarms are scheduled again as soon as the exact-alarm permission is given back (Android 12).
+- Stopping an alarm no longer cancels the later alarms of the same day; only the ringing one stops.
+- Leaving the alarm screen no longer leaves the alarm without a stop button: opening the app while it rings returns to the alarm screen, Back no longer closes it, and a screen left in the background can no longer reappear with its stop button disabled.
+
+---
+
 ## [Release 1.1 (versionCode 2)] — 2026-11-11
 
 ### Added

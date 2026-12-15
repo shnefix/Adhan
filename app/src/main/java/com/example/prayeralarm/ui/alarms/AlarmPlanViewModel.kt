@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.prayeralarm.data.preferences.UserPreferencesManager
 import com.example.prayeralarm.domain.alarm.AlarmPlanConfig
 import com.example.prayeralarm.domain.alarm.FajrAlarmMode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,11 +23,17 @@ class AlarmPlanViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
+    /** Completed once [config] holds the saved settings instead of the defaults. */
+    private val loaded = CompletableDeferred<Unit>()
+
     init {
         viewModelScope.launch {
             preferences.config
                 .catch { error -> _errorMessage.value = error.message ?: "Unable to load alarm settings." }
-                .collect { _config.value = it }
+                .collect {
+                    _config.value = it
+                    loaded.complete(Unit)
+                }
         }
     }
 
@@ -72,6 +79,14 @@ class AlarmPlanViewModel(
         update { it.copy(soundUri = uri, soundName = if (uri == null) null else name) }
 
     private fun update(transform: (AlarmPlanConfig) -> AlarmPlanConfig) {
+        if (!loaded.isCompleted) {
+            // Saving now would overwrite the stored settings with defaults, so wait for them.
+            viewModelScope.launch {
+                loaded.await()
+                update(transform)
+            }
+            return
+        }
         val updated = transform(_config.value)
         val problem = updated.validationError()
         if (problem != null) {

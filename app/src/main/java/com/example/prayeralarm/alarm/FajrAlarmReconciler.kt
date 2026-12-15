@@ -35,18 +35,17 @@ object FajrAlarmReconciler {
         val days = dates.map { date ->
             FajrScheduleDay(
                 PrayerTimeCalculator
-                    .calculateTimetable(location, date, settings.method, settings.madhab)
+                    .calculateTimetable(location, date, settings.method, settings.madhab, settings.highLatitude)
                     .prayerDateTimes.getValue(PrayerType.FAJR)
             )
         }
         val window = listOf(today.minusDays(1)) + dates
         return PrayerAlarmCoordinator(scheduler)
-            .reconcile(days, config, Instant.now(clock), location.name, window, DismissedSeries.all(today))
+            .reconcile(days, config, Instant.now(clock), location.name, window)
     }
 
     /** Reads the current inputs from storage and reconciles. Null when no location exists. */
     suspend fun refresh(application: PrayerAlarmApplication): AlarmReconciliationResult? {
-        DismissedSeries.init(application)
         val location = application.locationRepository.getActiveLocation().first() ?: return null
         val config = application.alarmPlanPreferences.config.first()
         val settings = application.preferencesManager.calculationSettings.first()

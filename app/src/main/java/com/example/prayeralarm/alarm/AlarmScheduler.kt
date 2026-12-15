@@ -23,6 +23,7 @@ sealed interface AlarmScheduleResult {
 }
 
 interface PrayerAlarmScheduler {
+    /** [alarms] is the complete set of alarms that must exist, not an addition to it. */
     fun schedule(alarms: List<ScheduledPrayerAlarm>): AlarmScheduleResult
     fun cancel(alarms: List<ScheduledPrayerAlarm>): AlarmScheduleResult
 }
@@ -45,8 +46,16 @@ class AndroidAlarmScheduler(context: Context) : PrayerAlarmScheduler {
     private val alarmManager =
         appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
+    private val store = ScheduledAlarmStore(appContext)
+
     override fun schedule(alarms: List<ScheduledPrayerAlarm>): AlarmScheduleResult {
-        if (alarms.isEmpty()) return AlarmScheduleResult.Scheduled
+        // Before the permission check: the evening check must also warn when it is missing.
+        store.save(alarms)
+        if (alarms.isEmpty()) {
+            EveningCheck.cancel(appContext)
+            return AlarmScheduleResult.Scheduled
+        }
+        EveningCheck.schedule(appContext)
         if (alarms.any { it.triggerAtMillis <= 0L || it.requestCode < 0 }) {
             return AlarmScheduleResult.Invalid("Alarm identity and trigger time must be positive.")
         }
@@ -81,7 +90,6 @@ class AndroidAlarmScheduler(context: Context) : PrayerAlarmScheduler {
         val intent = baseIntent().apply {
             putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_NAME, alarm.prayerName)
             putExtra(PrayerAlarmReceiver.EXTRA_LOCATION_NAME, alarm.locationName)
-            putExtra(PrayerAlarmReceiver.EXTRA_REQUEST_CODE, alarm.requestCode)
         }
         return PendingIntent.getBroadcast(
             appContext,

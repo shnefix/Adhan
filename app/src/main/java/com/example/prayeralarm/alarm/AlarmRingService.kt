@@ -11,6 +11,8 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class RingInfo(val title: String, val locationName: String)
 
@@ -59,21 +62,29 @@ class AlarmRingService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
-    private val timeoutRunnable = Runnable { stopRinging(userStopped = false) }
+    private val timeoutRunnable = Runnable { stopRinging() }
+
+    /** Checked every second, so the alarm gets loud again as soon as the call ends. */
+    private val callVolumeRunnable = object : Runnable {
+        override fun run() {
+            applyCallVolume()
+            handler.postDelayed(this, 1_000L)
+        }
+    }
 
     private var player: MediaPlayer? = null
+    private var tone: ToneGenerator? = null
     private var vibrator: Vibrator? = null
     private var focusRequest: AudioFocusRequest? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var ringing = false
-    private var series = -1
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> beginRinging(intent)
-            ACTION_STOP -> stopRinging(userStopped = true)
+            ACTION_STOP -> stopRinging()
             else -> stopSelf()
         }
         return START_NOT_STICKY
@@ -85,10 +96,6 @@ class AlarmRingService : Service() {
         val firstStart = !ringing
         if (firstStart) {
             ringing = true
-            DismissedSeries.init(this)
-            intent.getIntExtra(EXTRA_REQUEST_CODE, -1).let {
-                series = if (it >= 0) PrayerAlarmCoordinator.seriesOf(it) else -1
-            }
             AlarmRingState.ringing.value = RingInfo(title, locationName)
         }
 
@@ -109,11 +116,26 @@ class AlarmRingService : Service() {
         requestAudioFocus()
         startVibration()
         handler.postDelayed(timeoutRunnable, RING_TIMEOUT_MS)
+        handler.post(callVolumeRunnable)
 
+        if (!isUserUnlocked()) {
+            // The chosen sound is still encrypted. The system keeps a copy of the default
+            // alarm sound that is readable now, reached only through this indirect address.
+            play(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM).toString(), allowFallback = false)
+            return
+        }
         scope.launch {
-            val soundUri = withContext(Dispatchers.IO) {
-                (applicationContext as PrayerAlarmApplication)
-                    .alarmPlanPreferences.config.first().soundUri
+            // Unreadable settings must not keep the alarm silent: use the default sound.
+            val soundUri = try {
+                withTimeoutOrNull(2_000L) {
+                    withContext(Dispatchers.IO) {
+                        (applicationContext as PrayerAlarmApplication)
+                            .alarmPlanPreferences.config.first().soundUri
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not read the chosen sound", e)
+                null
             }
             if (ringing) play(soundUri, allowFallback = true)
         }
@@ -128,14 +150,17 @@ class AlarmRingService : Service() {
             mp.setAudioAttributes(alarmAudioAttributes())
             mp.setDataSource(this, uri)
             mp.isLooping = true
-            mp.setOnPreparedListener { it.start() }
+            mp.setOnPreparedListener {
+                applyCallVolume()
+                it.start()
+            }
             mp.setOnErrorListener { _, _, _ ->
                 handler.post {
                     if (ringing && player === mp) {
                         if (uriString != null && allowFallback) {
                             play(null, allowFallback = false) // custom sound failed: use default
                         } else {
-                            releasePlayer() // vibration keeps going
+                            playTone()
                         }
                     }
                 }
@@ -144,9 +169,30 @@ class AlarmRingService : Service() {
             mp.prepareAsync()
         } catch (e: Exception) {
             Log.w(TAG, "Could not play alarm sound", e)
-            releasePlayer()
-            if (uriString != null && allowFallback) play(null, allowFallback = false)
+            if (uriString != null && allowFallback) play(null, allowFallback = false) else playTone()
         }
+    }
+
+    /** Last resort when no sound file can be played: a generated beep that repeats by itself. */
+    private fun playTone() {
+        releasePlayer()
+        try {
+            tone = ToneGenerator(AudioManager.STREAM_ALARM, if (isInCall()) 12 else ToneGenerator.MAX_VOLUME)
+                .apply { startTone(ToneGenerator.TONE_SUP_BUSY) }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Could not play the fallback tone", e) // vibration keeps going
+        }
+    }
+
+    private fun isInCall(): Boolean {
+        val mode = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+    }
+
+    /** During a phone or internet call the alarm plays softly instead of into the user's ear. */
+    private fun applyCallVolume() {
+        val volume = if (isInCall()) IN_CALL_VOLUME else 1f
+        runCatching { player?.setVolume(volume, volume) }
     }
 
     private fun releasePlayer() {
@@ -155,6 +201,8 @@ class AlarmRingService : Service() {
             runCatching { it.release() }
         }
         player = null
+        tone?.release()
+        tone = null
     }
 
     private fun requestAudioFocus() {
@@ -200,21 +248,13 @@ class AlarmRingService : Service() {
         ringing = false
     }
 
-    /**
-     * [userStopped]: the user pressed Stop ("I woke up"), so the rest of today's series is
-     * cancelled. On timeout the remaining alarms of the series keep going.
-     */
-    private fun stopRinging(userStopped: Boolean) {
-        val stoppedSeries = series
+    /** Stops only the alarm that is ringing now; later alarms stay scheduled. */
+    private fun stopRinging() {
         releaseAll()
-        series = -1
-        if (userStopped && stoppedSeries >= 0) {
-            DismissedSeries.add(stoppedSeries)
-            val app = applicationContext as PrayerAlarmApplication
-            CoroutineScope(Dispatchers.IO).launch { FajrAlarmReconciler.refresh(app) }
-        }
         AlarmRingState.ringing.value = null
         stopForeground(STOP_FOREGROUND_REMOVE)
+        // The fallback notification is not attached to the service, so remove it explicitly.
+        NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID)
         stopSelf()
     }
 
@@ -230,25 +270,25 @@ class AlarmRingService : Service() {
         const val ACTION_STOP = "com.example.prayeralarm.action.STOP_RINGING"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_LOCATION = "extra_location"
-        private const val EXTRA_REQUEST_CODE = "extra_request_code"
         private const val TAG = "AlarmRingService"
         const val NOTIFICATION_ID = 4242
         private const val RING_TIMEOUT_MS = 5 * 60 * 1000L
+        private const val IN_CALL_VOLUME = 0.125f
         private const val OPEN_REQUEST_CODE = 3001
         private const val STOP_REQUEST_CODE = 3002
+        private const val OPEN_FALLBACK_REQUEST_CODE = 3003
 
-        fun start(context: Context, title: String, locationName: String, requestCode: Int = -1) {
+        fun start(context: Context, title: String, locationName: String) {
             NotificationChannels.create(context)
             val intent = Intent(context, AlarmRingService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_TITLE, title)
                 .putExtra(EXTRA_LOCATION, locationName)
-                .putExtra(EXTRA_REQUEST_CODE, requestCode)
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 Log.w(TAG, "Foreground start refused", e)
-                // Android refused the foreground start: at least show the full-screen alert.
+                // Android refused the foreground start: let the notification itself ring.
                 postFallbackNotification(context, title, locationName)
             }
         }
@@ -263,22 +303,46 @@ class AlarmRingService : Service() {
             }
         }
 
+        /**
+         * Starts the service from the alarm screen when the notification rang in its place.
+         * The screen is in the foreground, where Android allows the start; the service then
+         * takes over the notification, which also ends its sound.
+         */
+        fun startFromFallback(context: Context, intent: Intent): Boolean {
+            val title = intent.getStringExtra(EXTRA_TITLE) ?: return false
+            start(context, title, intent.getStringExtra(EXTRA_LOCATION).orEmpty())
+            return true
+        }
+
+        /** Repeats the channel's alarm sound until stopped, opened or timed out. */
         @SuppressLint("MissingPermission")
         private fun postFallbackNotification(context: Context, title: String, location: String) {
+            val notification = buildNotification(context, title, location, fallback = true)
+            notification.flags = notification.flags or Notification.FLAG_INSISTENT
             try {
-                NotificationManagerCompat.from(context)
-                    .notify(NOTIFICATION_ID, buildNotification(context, title, location))
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
             } catch (e: SecurityException) {
                 // Notifications blocked; nothing else we can do.
             }
         }
 
-        fun buildNotification(context: Context, title: String, locationName: String): Notification {
+        fun buildNotification(
+            context: Context,
+            title: String,
+            locationName: String,
+            fallback: Boolean = false
+        ): Notification {
             val openIntent = PendingIntent.getActivity(
                 context,
-                OPEN_REQUEST_CODE,
+                if (fallback) OPEN_FALLBACK_REQUEST_CODE else OPEN_REQUEST_CODE,
                 Intent(context, AlarmRingActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .apply {
+                        if (fallback) {
+                            putExtra(EXTRA_TITLE, title)
+                            putExtra(EXTRA_LOCATION, locationName)
+                        }
+                    },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val stopIntent = PendingIntent.getService(
@@ -288,7 +352,12 @@ class AlarmRingService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val text = if (locationName.isBlank()) "Alarm is ringing" else "$locationName - alarm is ringing"
-            return NotificationCompat.Builder(context, NotificationChannels.ALARM_RING_CHANNEL)
+            val channel = if (fallback) {
+                NotificationChannels.ALARM_FALLBACK_CHANNEL
+            } else {
+                NotificationChannels.ALARM_RING_CHANNEL
+            }
+            return NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -300,6 +369,7 @@ class AlarmRingService : Service() {
                 .setContentIntent(openIntent)
                 .setFullScreenIntent(openIntent, true)
                 .addAction(0, "Stop", stopIntent)
+                .apply { if (fallback) setTimeoutAfter(RING_TIMEOUT_MS) }
                 .build()
         }
     }

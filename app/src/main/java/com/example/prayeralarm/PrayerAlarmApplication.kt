@@ -8,15 +8,16 @@ import com.example.prayeralarm.data.notification.NotificationHelper
 import com.example.prayeralarm.data.repository.LocationRepository
 import com.example.prayeralarm.data.repository.LocationRepositoryImpl
 import com.example.prayeralarm.alarm.AndroidAlarmScheduler
-import com.example.prayeralarm.alarm.DismissedSeries
 import com.example.prayeralarm.alarm.LegacyAlarms
 import com.example.prayeralarm.alarm.PrayerAlarmScheduler
+import com.example.prayeralarm.alarm.isUserUnlocked
 import com.example.prayeralarm.ui.alarms.AlarmPlanPreferences
 import com.example.prayeralarm.ui.alarms.DataStoreAlarmPlanPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Custom Application class for Prayer Alarm.
@@ -51,10 +52,18 @@ class PrayerAlarmApplication : Application() {
         AndroidAlarmScheduler(this)
     }
 
+    private val storagePrepared = AtomicBoolean(false)
+
     override fun onCreate() {
         super.onCreate()
-        DismissedSeries.init(this)
         NotificationHelper.init(this)
+        // Before the first unlock after a restart the database is unreadable; the boot
+        // receiver calls this again once it is.
+        if (isUserUnlocked()) prepareStorage()
+    }
+
+    fun prepareStorage() {
+        if (!storagePrepared.compareAndSet(false, true)) return
         // Seed exactly once on a fresh install and repair a missing/dangling selection.
         applicationScope.launch {
             LegacyAlarms.cancel(this@PrayerAlarmApplication)

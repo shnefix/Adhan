@@ -89,13 +89,17 @@ class PrayerAlarmCoordinatorTest {
     }
 
     @Test
-    fun stoppedSeries_isNotRescheduled_andOtherDaysAre() {
+    fun refreshAfterAnAlarmRang_keepsTheLaterAlarmsOfThatDay() {
         val config = AlarmPlanConfig(enabled = true, beforeFajrMinutes = 1, beforeFajrCount = 5)
         run(config)
-        val series = PrayerAlarmCoordinator.seriesFor(today, com.example.prayeralarm.domain.alarm.FajrAlarmMode.BEFORE_FAJR)
-        coordinator.reconcile(days, config, now, "Tunis", window, dismissed = setOf(series))
-        assertEquals(10, scheduler.active.size) // today's 5 cancelled, other 2 days kept
-        assertTrue(scheduler.active.keys.none { PrayerAlarmCoordinator.seriesOf(it) == series })
+        // Alarms ring 03:25..03:29; the first one has just rung and been stopped.
+        val afterFirst = ZonedDateTime.of(2026, 6, 1, 3, 25, 10, 0, zone).toInstant()
+        run(config, afterFirst)
+        val expectedToday = (26..29).map {
+            ZonedDateTime.of(2026, 6, 1, 3, it, 0, 0, zone).toInstant().toEpochMilli()
+        }
+        assertEquals(14, scheduler.active.size)
+        assertEquals(expectedToday, triggerTimes().take(4))
     }
 
     @Test

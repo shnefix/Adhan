@@ -2,18 +2,11 @@ package com.example.prayeralarm.ui.alarms
 
 import androidx.compose.ui.res.stringResource
 import com.example.prayeralarm.R
-import android.app.AlarmManager
-import android.app.NotificationManager
-import android.content.Context
-import android.content.Intent
-import android.media.AudioManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,17 +39,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.app.NotificationManagerCompat
 import com.example.prayeralarm.domain.alarm.AlarmPlanConfig
 import com.example.prayeralarm.domain.alarm.AlarmPlanGenerator
 import com.example.prayeralarm.domain.alarm.FajrAlarmMode
-import com.example.prayeralarm.domain.model.PrayerType
 import com.example.prayeralarm.ui.components.ErrorBanner
 import com.example.prayeralarm.ui.home.HomeUiState
 import com.example.prayeralarm.ui.theme.GoldContainer
@@ -71,10 +64,11 @@ import com.example.prayeralarm.ui.theme.NavySurface
 import com.example.prayeralarm.ui.theme.OnGold
 import com.example.prayeralarm.ui.theme.TextPrimary
 import com.example.prayeralarm.ui.theme.TextSecondary
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // Everything uses the app's navy/gold theme so this page matches the rest of the app.
 private val Bg: Color @Composable get() = NavyDark
@@ -111,18 +105,11 @@ fun AlarmPlanScreen(
     val context = LocalContext.current
     var showSoundDialog by remember { mutableStateOf(false) }
 
-    val fajrTime: LocalTime? =
-        homeUiState.prayerTimetable.firstOrNull { it.type == PrayerType.FAJR }?.time
+    val fajrTimes = homeUiState.fajrTimes
     val date = homeUiState.currentDate
     val active = config.activeMode
 
-    val exactAlarmOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
-    val alarmVolumeMuted = (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
-        .getStreamVolume(AudioManager.STREAM_ALARM) == 0
-    val notificationsOk = NotificationManagerCompat.from(context).areNotificationsEnabled()
-    val fullScreenOk = Build.VERSION.SDK_INT < 34 ||
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+    val problems = rememberAlarmProblems(config.enabled)
 
     Column(
         modifier = modifier
@@ -140,10 +127,21 @@ fun AlarmPlanScreen(
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
-            Row {
-                Text(text = stringResource(R.string.fajr_today_at), fontSize = 15.sp, color = Muted)
+            // The next moment that matters, not today's Fajr, which is usually already past.
+            val now = Instant.now()
+            val nextAlarm = active?.let { mode ->
+                AlarmPlanGenerator.nextSeries(fajrTimes, config, mode, now)
+                    ?.times?.firstOrNull { it.toInstant().isAfter(now) }
+            }
+            val next = nextAlarm ?: fajrTimes.firstOrNull { it.toInstant().isAfter(now) }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
-                    text = fajrTime?.format(timeFormatter) ?: "--:--",
+                    text = stringResource(if (nextAlarm != null) R.string.next_alarm else R.string.next_fajr),
+                    fontSize = 15.sp,
+                    color = Muted
+                )
+                Text(
+                    text = next?.let { "${dayLabel(it.toLocalDate(), date)} ${it.format(timeFormatter)}" } ?: "--:--",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Amber
@@ -175,35 +173,7 @@ fun AlarmPlanScreen(
         }
 
         // ---- Warnings that would stop the alarm from working ----
-        if (config.enabled && !exactAlarmOk) {
-            ErrorBanner("Exact alarm permission is required. Allow it in Settings > Fajr alarms.")
-        }
-        if (config.enabled && !fullScreenOk) {
-            ActionBanner(
-                message = "The stop screen can't open over the lock screen. Allow full-screen alarms.",
-                action = "Allow"
-            ) {
-                runCatching {
-                    context.startActivity(
-                        Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT")
-                            .setData(Uri.parse("package:${context.packageName}"))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }.onFailure {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                            .setData(Uri.parse("package:${context.packageName}"))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-            }
-        }
-        if (config.enabled && !notificationsOk) {
-            ErrorBanner("Notifications are blocked. The alarm will still sound, but the lock-screen stop screen may not appear.")
-        }
-        if (config.enabled && alarmVolumeMuted) {
-            ErrorBanner("Your alarm volume is 0, so the alarm will be silent. Raise it in the device volume settings.")
-        }
+        problems.forEach { AlarmProblemBanner(it) }
         errorMessage?.let { ErrorBanner(message = it) }
 
         // ---- Before Fajr ----
@@ -222,7 +192,7 @@ fun AlarmPlanScreen(
                 onMinutes = { viewModel.setMinutes(FajrAlarmMode.BEFORE_FAJR, it) }
             )
             CountSection(config.beforeFajrCount) { viewModel.setCount(FajrAlarmMode.BEFORE_FAJR, it) }
-            RingsAt(config, FajrAlarmMode.BEFORE_FAJR, date, fajrTime)
+            RingsAt(config, FajrAlarmMode.BEFORE_FAJR, date, fajrTimes)
         }
 
         // ---- Qiyam Al-Layl ----
@@ -241,7 +211,7 @@ fun AlarmPlanScreen(
                 onMinutes = { viewModel.setMinutes(FajrAlarmMode.QIYAM_AL_LAYL, it) }
             )
             CountSection(config.qiyamCount) { viewModel.setCount(FajrAlarmMode.QIYAM_AL_LAYL, it) }
-            RingsAt(config, FajrAlarmMode.QIYAM_AL_LAYL, date, fajrTime)
+            RingsAt(config, FajrAlarmMode.QIYAM_AL_LAYL, date, fajrTimes)
         }
 
         // ---- Before & After Fajr ----
@@ -269,12 +239,12 @@ fun AlarmPlanScreen(
                 fontSize = 13.sp,
                 color = Dim
             )
-            RingsAt(config, FajrAlarmMode.AROUND_FAJR, date, fajrTime)
+            RingsAt(config, FajrAlarmMode.AROUND_FAJR, date, fajrTimes)
         }
 
         Text(
             text = stringResource(R.string.only_one_mode_is_active_at) +
-                "Tap Stop on the alarm screen to cancel the rest of that day's alarms.",
+                stringResource(R.string.stopping_keeps_later_alarms),
             fontSize = 13.sp,
             color = Dim,
             modifier = Modifier.padding(horizontal = 4.dp)
@@ -395,15 +365,27 @@ private fun CountSection(count: Int, onCount: (Int) -> Unit) {
     }
 }
 
+@Composable
+private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> stringResource(R.string.today)
+    today.plusDays(1) -> stringResource(R.string.tomorrow)
+    else -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH)
+}
+
 /** "RINGS AT" box: one pill per alarm, computed with the same code that schedules them. */
 @Composable
-private fun RingsAt(config: AlarmPlanConfig, mode: FajrAlarmMode, date: LocalDate, fajrTime: LocalTime?) {
-    val times: List<LocalDateTime> = fajrTime?.let { f ->
-        val fajrAt = LocalDateTime.of(date, f)
-        AlarmPlanGenerator.offsetsMinutes(config, mode).map { fajrAt.minusMinutes(it) }
-    }.orEmpty()
-    val fajrMoment = fajrTime?.let { LocalDateTime.of(date, it) }
-    val startsPreviousDay = times.firstOrNull()?.toLocalDate()?.let { it != date } == true
+private fun RingsAt(
+    config: AlarmPlanConfig,
+    mode: FajrAlarmMode,
+    today: LocalDate,
+    fajrTimes: List<ZonedDateTime>
+) {
+    val series = AlarmPlanGenerator.nextSeries(fajrTimes, config, mode, Instant.now())
+    val times = series?.times.orEmpty()
+    val fajrMoment = series?.fajrAt
+    val startsPreviousDay = times.isNotEmpty() && times.first().toLocalDate() != fajrMoment?.toLocalDate()
+    val ringsAt = stringResource(R.string.rings_at)
+    val heading = fajrMoment?.let { "$ringsAt • ${dayLabel(it.toLocalDate(), today)}" } ?: ringsAt
 
     Column(
         modifier = Modifier
@@ -414,7 +396,7 @@ private fun RingsAt(config: AlarmPlanConfig, mode: FajrAlarmMode, date: LocalDat
             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(stringResource(R.string.rings_at), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = Muted)
+        Text(heading, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = Muted)
         if (times.isEmpty()) {
             Text("--:--", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Amber)
         } else {
@@ -478,13 +460,13 @@ private fun StepperRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextSoft, modifier = Modifier.weight(1f))
-        Stepper(value, range, step, onChange)
+        Stepper(title, value, range, step, onChange)
     }
 }
 
 /** [-] value [+]; the value is editable so any number in range can be typed. */
 @Composable
-private fun Stepper(value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
+private fun Stepper(title: String, value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
     var text by remember(value) { mutableStateOf(value.toString()) }
     val shape = RoundedCornerShape(20.dp)
     Row(
@@ -495,7 +477,7 @@ private fun Stepper(value: Int, range: IntRange, step: Int, onChange: (Int) -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        StepButton("−", "Decrease", enabled = value > range.first) {
+        StepButton("−", stringResource(R.string.decrease_value, title), enabled = value > range.first) {
             onChange((value - step).coerceAtLeast(range.first))
         }
         BasicTextField(
@@ -516,9 +498,10 @@ private fun Stepper(value: Int, range: IntRange, step: Int, onChange: (Int) -> U
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier
                 .width(44.dp)
+                .semantics { contentDescription = title }
                 .onFocusChanged { if (!it.isFocused) text = value.toString() }
         )
-        StepButton("+", "Increase", enabled = value < range.last) {
+        StepButton("+", stringResource(R.string.increase_value, title), enabled = value < range.last) {
             onChange((value + step).coerceAtMost(range.last))
         }
     }
@@ -530,7 +513,8 @@ private fun StepButton(symbol: String, description: String, enabled: Boolean, on
         modifier = Modifier
             .width(40.dp)
             .height(40.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -567,7 +551,7 @@ private fun ChipGrid(
                                 if (isSelected) Modifier
                                 else Modifier.border(BorderStroke(1.dp, ChipBorder), RoundedCornerShape(16.dp))
                             )
-                            .clickable(role = Role.RadioButton) { onClick(item) },
+                            .selectable(selected = isSelected, role = Role.RadioButton) { onClick(item) },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -608,6 +592,7 @@ private fun AlarmSwitch(checked: Boolean, description: String, onChange: (Boolea
     Switch(
         checked = checked,
         onCheckedChange = onChange,
+        modifier = Modifier.semantics { contentDescription = description },
         colors = SwitchDefaults.colors(
             checkedThumbColor = NavyDark,
             checkedTrackColor = Amber,
@@ -617,32 +602,4 @@ private fun AlarmSwitch(checked: Boolean, description: String, onChange: (Boolea
             uncheckedBorderColor = NavyBorder
         )
     )
-}
-
-@Composable
-private fun ActionBanner(message: String, action: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AmberSoft)
-            .border(1.dp, Amber.copy(alpha = 0.5f), shape)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(message, fontSize = 14.sp, color = TextMain, modifier = Modifier.weight(1f))
-        Text(
-            text = action,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = OnAmber,
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Amber)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 8.dp)
-        )
-    }
 }

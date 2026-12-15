@@ -57,6 +57,8 @@ import com.example.prayeralarm.ui.theme.GoldPrimary
 import com.example.prayeralarm.ui.theme.NavyBar
 import com.example.prayeralarm.ui.theme.NavyBorder
 import com.example.prayeralarm.ui.theme.NavyCard
+import com.example.prayeralarm.alarm.AlarmProblem
+import com.example.prayeralarm.ui.alarms.rememberAlarmProblems
 import com.example.prayeralarm.ui.theme.NavyDark
 import com.example.prayeralarm.ui.theme.OnGold
 import com.example.prayeralarm.ui.theme.TextSecondary
@@ -70,8 +72,6 @@ fun MainScreen() {
     val homeViewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.Factory(
             repository = locationRepository,
-            alarmPlanPreferences = context.alarmPlanPreferences,
-            notificationContext = context.applicationContext,
             calculationSettings = context.preferencesManager.calculationSettings,
             hijriAdjustment = context.preferencesManager.hijriAdjustment,
             clock = clock
@@ -98,15 +98,16 @@ fun MainScreen() {
         )
     )
 
-    // The on/off switch now lives in Settings, so the persistent countdown notification
+    // Its switch lives in Settings, so the persistent countdown notification
     // is started/stopped here, where it is always active.
     // Read the stored value directly: the view model starts from a default (disabled)
     // config, which would stop a running service every time the app is opened.
     val storedAlarmConfig by context.alarmPlanPreferences.config.collectAsState(initial = null)
     val alarmEnabled = storedAlarmConfig?.enabled
-    LaunchedEffect(alarmEnabled) {
-        if (alarmEnabled == null) return@LaunchedEffect
-        if (alarmEnabled) {
+    val countdownEnabled by context.preferencesManager.countdownEnabled.collectAsState(initial = null)
+    LaunchedEffect(countdownEnabled) {
+        val enabled = countdownEnabled ?: return@LaunchedEffect
+        if (enabled) {
             CountdownNotificationService.start(context)
         } else {
             CountdownNotificationService.stop(context)
@@ -153,8 +154,11 @@ fun MainScreen() {
         ) {
             composable(Screen.Home.route) {
                 val uiState by homeViewModel.uiState.collectAsState()
+                val problems = rememberAlarmProblems(alarmEnabled == true)
                 HomeScreen(
                     uiState = uiState,
+                    // Only the worst one, so the screen still fits; the Alarms tab lists all.
+                    alarmProblem = problems.firstOrNull { it != AlarmProblem.BATTERY_RESTRICTED },
                     onToggleNotification = { prayerType ->
                         homeViewModel.togglePrayerNotification(prayerType)
                     }

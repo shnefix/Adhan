@@ -38,15 +38,13 @@ class PrayerAlarmCoordinator(
     /**
      * @param days Fajr time for each date that may hold an alarm
      * @param window every date whose codes this call is allowed to cancel (superset of days)
-     * @param dismissed series the user already stopped ("I woke up"): never rescheduled
      */
     fun reconcile(
         days: List<FajrScheduleDay>,
         config: AlarmPlanConfig,
         now: Instant,
         locationName: String,
-        window: List<LocalDate>,
-        dismissed: Set<Int> = emptySet()
+        window: List<LocalDate>
     ): AlarmReconciliationResult {
         val desired = mutableListOf<ScheduledPrayerAlarm>()
         if (config.enabled) {
@@ -59,7 +57,6 @@ class PrayerAlarmCoordinator(
                     is AlarmPlanResult.Success -> {
                         for (planned in result.alarms) {
                             val date = day.fajrAt.toLocalDate()
-                            if (seriesFor(date, planned.mode) in dismissed) continue
                             val trigger = planned.triggerAt.toInstant()
                             if (!trigger.isAfter(now)) continue
                             desired += ScheduledPrayerAlarm(
@@ -104,12 +101,6 @@ class PrayerAlarmCoordinator(
         /** One series = all alarms of one mode on one Fajr date. */
         fun seriesFor(date: LocalDate, mode: FajrAlarmMode): Int =
             (date.toEpochDay() * CODES_PER_DAY + mode.ordinal).toInt()
-
-        /** The series a request code belongs to. */
-        fun seriesOf(requestCode: Int): Int = requestCode / FajrAlarmMode.SERIES_SLOTS
-
-        /** Epoch day a series belongs to. */
-        fun epochDayOf(series: Int): Long = series / CODES_PER_DAY
 
         /** Codes used by earlier versions of this feature, cancelled so upgrades leave no orphans. */
         private fun previousCodesFor(date: LocalDate, mode: FajrAlarmMode): List<Int> {

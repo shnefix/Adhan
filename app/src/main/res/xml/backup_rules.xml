@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. Alarms, the selected location and imported sounds are tied to this
-     device, so only the saved locations database is backed up; settings are re-chosen. -->
+<!-- Android 11 and older. Alarms, settings and imported sounds are tied to this device, so only
+     the saved locations and which one is selected (shared preferences) are backed up. -->
 <full-backup-content>
-    <exclude domain="sharedpref" path="." />
+    <exclude domain="device_sharedpref" path="." />
     <exclude domain="file" path="alarm_sounds/" />
     <exclude domain="file" path="datastore/" />
 </full-backup-content>

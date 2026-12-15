@@ -55,14 +55,17 @@ class LocationSeeder(
     private suspend fun repairSelectionIfNeeded(): LocationSeedResult {
         val selectedId = selectionStore.selectedLocationId.first()
         if (selectedId != null && locationDao.getLocationById(selectedId) != null) {
+            selectionStore.backUpLocationId(selectedId)
             return LocationSeedResult(
                 seeded = false,
                 selectedLocationId = selectedId
             )
         }
 
-        // DAO orders by name, matching LocationRepositoryImpl's fallback.
-        val fallback = locationDao.getAllLocations().first().firstOrNull()
+        // On a new phone the locations are restored but the settings are not, so use the
+        // backed-up choice first. DAO orders by name, matching LocationRepositoryImpl's fallback.
+        val fallback = selectionStore.backedUpLocationId()?.let { locationDao.getLocationById(it) }
+            ?: locationDao.getAllLocations().first().firstOrNull()
             ?: return LocationSeedResult(seeded = false, selectedLocationId = null)
 
         selectionStore.setSelectedLocationId(fallback.id)

@@ -49,6 +49,18 @@ class LocationSeederTest {
     }
 
     @Test
+    fun restoredOnNewPhone_selectsTheBackedUpLocation() = runTest {
+        val ids = dao.insertLocations(DefaultLocations.all)
+        val mahdiaId = ids.first() // alphabetically last, so never the plain fallback
+        val restored = FakeLocationSelectionStore(backedUpId = mahdiaId)
+
+        val result = LocationSeeder(dao, restored).seedIfNeeded()
+
+        assertTrue(result.repairedSelection)
+        assertEquals(mahdiaId, restored.currentId)
+    }
+
+    @Test
     fun existingLocationsAndValidSelection_arePreserved() = runTest {
         val sfaxId = dao.insertLocation(
             LocationEntity(

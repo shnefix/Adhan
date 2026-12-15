@@ -587,7 +587,8 @@ private fun TodayPreview(
         location,
         LocalDate.now(PrayerTimeCalculator.zoneIdFor(location)),
         calculationSettings.method,
-        calculationSettings.madhab
+        calculationSettings.madhab,
+        calculationSettings.highLatitude
     )
     val formatter = DateTimeFormatter.ofPattern("HH:mm")
 

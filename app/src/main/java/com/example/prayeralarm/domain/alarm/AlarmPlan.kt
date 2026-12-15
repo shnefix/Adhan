@@ -1,5 +1,6 @@
 package com.example.prayeralarm.domain.alarm
 
+import java.time.Instant
 import java.time.ZonedDateTime
 
 /**
@@ -111,6 +112,9 @@ data class PlannedAlarm(
     val index: Int = 0
 )
 
+/** All alarm times belonging to one Fajr, earliest first. */
+data class AlarmSeries(val fajrAt: ZonedDateTime, val times: List<ZonedDateTime>)
+
 sealed interface AlarmPlanResult {
     /** [alarms] is empty when alarms are disabled or no mode is selected; else earliest first. */
     data class Success(val alarms: List<PlannedAlarm>) : AlarmPlanResult
@@ -139,6 +143,16 @@ object AlarmPlanGenerator {
             }
         }
     }
+
+    /** The first series of [mode] that still has an alarm to ring after [now]. */
+    fun nextSeries(
+        fajrTimes: List<ZonedDateTime>,
+        config: AlarmPlanConfig,
+        mode: FajrAlarmMode,
+        now: Instant
+    ): AlarmSeries? = fajrTimes
+        .map { fajr -> AlarmSeries(fajr, offsetsMinutes(config, mode).map { fajr.minusMinutes(it) }) }
+        .firstOrNull { series -> series.times.any { it.toInstant().isAfter(now) } }
 
     fun generate(fajrAt: ZonedDateTime, config: AlarmPlanConfig): AlarmPlanResult {
         if (!config.enabled) return AlarmPlanResult.Success(emptyList())

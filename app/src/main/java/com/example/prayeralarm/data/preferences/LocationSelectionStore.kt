@@ -17,6 +17,12 @@ interface LocationSelectionStore {
     /** Persists the selected location ID. */
     suspend fun setSelectedLocationId(locationId: Long)
 
+    /** The selection restored from a backup, for when [selectedLocationId] itself was not. */
+    suspend fun backedUpLocationId(): Long? = null
+
+    /** Copies a selection made before this copy existed. */
+    suspend fun backUpLocationId(locationId: Long) {}
+
     /** Removes the stored selection. */
     suspend fun clearSelectedLocationId()
 }

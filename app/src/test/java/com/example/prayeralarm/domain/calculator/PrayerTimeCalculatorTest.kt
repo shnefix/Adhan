@@ -90,6 +90,74 @@ class PrayerTimeCalculatorTest {
     }
 
     @Test
+    fun ummAlQura_ishaIsLaterInRamadan() {
+        fun ishaDelay(date: LocalDate): Long {
+            val times = PrayerTimeCalculator
+                .calculateTimetable(mahdia, date, PrayerCalculationMethod.UMM_AL_QURA).prayerDateTimes
+            return Duration.between(times[PrayerType.MAGHRIB], times[PrayerType.ISHA]).toMinutes()
+        }
+        assertEquals("Ramadan 1447", 120L, ishaDelay(LocalDate.of(2026, 3, 1)))
+        assertEquals("Shawwal 1447", 90L, ishaDelay(LocalDate.of(2026, 4, 10)))
+    }
+
+    private val parisInSummer = SavedLocation(
+        name = "Paris",
+        latitude = 48.8566,
+        longitude = 2.3522,
+        timeZoneId = "Europe/Paris"
+    )
+
+    @Test
+    fun shortSummerNight_keepsFajrAndIshaApart() {
+        val midsummer = LocalDate.of(2026, 6, 21)
+        val timetable = PrayerTimeCalculator.calculateTimetable(parisInSummer, midsummer)
+        assertEquals(LocalTime.of(3, 26), timetable.prayerDateTimes[PrayerType.FAJR]!!.toLocalTime())
+
+        val middle = PrayerTimeCalculator.calculateTimetable(
+            parisInSummer, midsummer, highLatitude = HighLatitudeMethod.MIDDLE_OF_THE_NIGHT
+        )
+        assertEquals(LocalTime.of(1, 52), middle.prayerDateTimes[PrayerType.FAJR]!!.toLocalTime())
+    }
+
+    @Test
+    fun tunisia_isNotAffectedByTheHighLatitudeDefault() {
+        var date = LocalDate.of(2026, 1, 1)
+        while (date.year == 2026) {
+            for (location in listOf(mahdia, ariana, kelibia)) {
+                val old = PrayerTimeCalculator.calculateTimetable(
+                    location, date, highLatitude = HighLatitudeMethod.MIDDLE_OF_THE_NIGHT
+                )
+                val current = PrayerTimeCalculator.calculateTimetable(location, date)
+                assertEquals("${location.name} $date", old.prayerDateTimes, current.prayerDateTimes)
+            }
+            date = date.plusDays(1)
+        }
+    }
+
+    @Test
+    fun ishaAfterMidnight_staysNextUntilItPasses() {
+        val date = LocalDate.of(2026, 6, 22)
+        val today = PrayerTimeCalculator.calculateTimetable(parisInSummer, date)
+        val lastIsha = PrayerTimeCalculator.calculateTimetable(parisInSummer, date.minusDays(1))
+            .prayerDateTimes[PrayerType.ISHA]!!
+        assertEquals("Isha falls on the next date", date, lastIsha.toLocalDate())
+
+        val before = PrayerTimeCalculator.computeNextPrayerAndCountdown(
+            parisInSummer, date, lastIsha.toInstant().minusSeconds(600), today
+        )
+        assertEquals(lastIsha, before.nextPrayerDateTime)
+        assertEquals(PrayerType.ISHA, before.nextPrayerItem?.type)
+        assertEquals(10L, before.remainingMinutes)
+        assertTrue(before.isPreviousDayIsha)
+
+        val after = PrayerTimeCalculator.computeNextPrayerAndCountdown(
+            parisInSummer, date, lastIsha.toInstant(), today
+        )
+        assertEquals(today.prayerDateTimes[PrayerType.FAJR], after.nextPrayerDateTime)
+        assertFalse(after.isPreviousDayIsha)
+    }
+
+    @Test
     fun ordinaryLatitude_doesNotUseNearestLatitude() {
         assertFalse(PrayerTimeCalculator.calculateTimetable(mahdia, testDate).usedNearestLatitude)
     }

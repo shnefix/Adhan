@@ -16,6 +16,28 @@ class AlarmPlanGeneratorTest {
         (AlarmPlanGenerator.generate(fajr, config) as AlarmPlanResult.Success).alarms.singleOrNull()
 
     @Test
+    fun nextSeries_movesToTheNextDayOnceTheLastAlarmRang() {
+        val config = AlarmPlanConfig(enabled = true, beforeFajrMinutes = 20, beforeFajrCount = 2)
+        val fajrTimes = listOf(fajr, fajr.plusDays(1), fajr.plusDays(2))
+        fun nextFajr(now: ZonedDateTime) = AlarmPlanGenerator
+            .nextSeries(fajrTimes, config, FajrAlarmMode.BEFORE_FAJR, now.toInstant())?.fajrAt
+
+        assertEquals(fajr, nextFajr(fajr.minusMinutes(21)))
+        assertEquals(fajr.plusDays(1), nextFajr(fajr.minusMinutes(20)))
+    }
+
+    @Test
+    fun nextSeries_lateEveningQiyamAlreadyRang_usesTheDayAfter() {
+        val config = AlarmPlanConfig(enabled = true, beforeFajrEnabled = false, qiyamEnabled = true, qiyamMinutes = 480)
+        val fajrTimes = listOf(fajr, fajr.plusDays(1), fajr.plusDays(2))
+        // Tomorrow's alarm rang at 19:30 this evening.
+        val series = AlarmPlanGenerator.nextSeries(
+            fajrTimes, config, FajrAlarmMode.QIYAM_AL_LAYL, fajr.withHour(22).toInstant()
+        )
+        assertEquals(fajr.plusDays(2), series?.fajrAt)
+    }
+
+    @Test
     fun beforeFajr_20_minutes() {
         val alarm = alarmFor(AlarmPlanConfig(enabled = true, beforeFajrMinutes = 20))!!
         assertEquals(FajrAlarmMode.BEFORE_FAJR, alarm.mode)

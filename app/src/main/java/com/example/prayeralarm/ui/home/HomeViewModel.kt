@@ -1,11 +1,9 @@
 package com.example.prayeralarm.ui.home
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.prayeralarm.data.repository.LocationRepository
-import com.example.prayeralarm.alarm.CountdownNotificationService
 import com.example.prayeralarm.domain.calendar.HijriDate
 import com.example.prayeralarm.domain.calculator.CalculatedTimetable
 import com.example.prayeralarm.domain.calculator.NextPrayerCountdown
@@ -14,7 +12,6 @@ import com.example.prayeralarm.domain.calculator.PrayerTimeCalculator
 import kotlinx.coroutines.flow.Flow
 import com.example.prayeralarm.domain.model.PrayerType
 import com.example.prayeralarm.domain.model.SavedLocation
-import com.example.prayeralarm.ui.alarms.AlarmPlanPreferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,8 +32,6 @@ import java.time.LocalDate
 class HomeViewModel(
     private val locationRepository: LocationRepository? = null,
     private val clock: Clock = Clock.systemUTC(),
-    private val alarmPlanPreferences: AlarmPlanPreferences? = null,
-    private val notificationContext: Context? = null,
     private val calculationSettings: Flow<PrayerCalculationSettings>? = null,
     private val hijriAdjustment: Flow<Int>? = null
 ) : ViewModel() {
@@ -48,32 +43,14 @@ class HomeViewModel(
     private var cachedTimetable: CalculatedTimetable? = null
     private var cachedTimetableDate: LocalDate? = null
     private var cachedTomorrowTimetable: CalculatedTimetable? = null
-    private var persistentNotificationEnabled = false
     private var settings = PrayerCalculationSettings()
     private var hijriAdjustmentDays = 0
 
     init {
         observeActiveLocation()
-        observeNotificationPlan()
         observeCalculationSettings()
         observeHijriAdjustment()
         startCountdownTicker()
-    }
-
-    /**
-     * Keeps the persistent notification in sync with the persisted alarm-plan toggle.
-     * Disabling the plan cancels the notification immediately.
-     */
-    private fun observeNotificationPlan() {
-        val preferences = alarmPlanPreferences ?: return
-        viewModelScope.launch {
-            preferences.config.collect { config ->
-                persistentNotificationEnabled = config.enabled
-                        if (!config.enabled) {
-                            notificationContext?.let { CountdownNotificationService.stop(it) }
-                        }
-            }
-        }
     }
 
     private fun observeCalculationSettings() {
@@ -121,10 +98,16 @@ class HomeViewModel(
         val zoneId = PrayerTimeCalculator.zoneIdFor(location)
 
         val today = LocalDate.now(clock.withZone(zoneId))
-        val timetable = PrayerTimeCalculator.calculateTimetable(location, today, settings.method, settings.madhab)
+        val timetable = PrayerTimeCalculator.calculateTimetable(location, today, settings.method, settings.madhab, settings.highLatitude)
         cachedTimetable = timetable
         cachedTimetableDate = today
-        cachedTomorrowTimetable = PrayerTimeCalculator.calculateTimetable(location, today.plusDays(1), settings.method, settings.madhab)
+        cachedTomorrowTimetable = PrayerTimeCalculator.calculateTimetable(location, today.plusDays(1), settings.method, settings.madhab, settings.highLatitude)
+
+        val fajrTimes = (0L..2L).mapNotNull { days ->
+            PrayerTimeCalculator.calculateTimetable(
+                location, today.plusDays(days), settings.method, settings.madhab, settings.highLatitude
+            ).prayerDateTimes[PrayerType.FAJR]
+        }
 
         val now = Instant.now(clock)
         val countdown = PrayerTimeCalculator.computeNextPrayerAndCountdown(
@@ -141,8 +124,10 @@ class HomeViewModel(
             current.copy(
                 selectedLocation = location,
                 currentDate = today,
+                fajrTimes = fajrTimes,
                 hijriDate = HijriDate.format(today, hijriAdjustmentDays),
                 prayerTimetable = updatedItems,
+                isPastAllPrayers = countdown.isPastAllPrayersForDay,
                 nextPrayer = countdown.nextPrayerItem,
                 remainingHours = countdown.remainingHours,
                 remainingMinutes = countdown.remainingMinutes,
@@ -165,7 +150,7 @@ class HomeViewModel(
         items: List<PrayerScheduleItem>,
         countdown: NextPrayerCountdown
     ): List<PrayerScheduleItem> {
-        val nextTodayType = if (countdown.isPastAllPrayersForDay) {
+        val nextTodayType = if (countdown.isPastAllPrayersForDay || countdown.isPreviousDayIsha) {
             null
         } else {
             countdown.nextPrayerItem?.type
@@ -220,6 +205,7 @@ class HomeViewModel(
             current.copy(
                 nextPrayer = countdown.nextPrayerItem,
                 prayerTimetable = updatedItems,
+                isPastAllPrayers = countdown.isPastAllPrayersForDay,
                 remainingHours = countdown.remainingHours,
                 remainingMinutes = countdown.remainingMinutes,
                 remainingSeconds = countdown.remainingSeconds
@@ -243,8 +229,6 @@ class HomeViewModel(
     class Factory(
         private val repository: LocationRepository,
         private val clock: Clock = Clock.systemUTC(),
-        private val alarmPlanPreferences: AlarmPlanPreferences? = null,
-        private val notificationContext: Context? = null,
         private val calculationSettings: Flow<PrayerCalculationSettings>? = null,
         private val hijriAdjustment: Flow<Int>? = null
     ) : ViewModelProvider.Factory {
@@ -254,8 +238,6 @@ class HomeViewModel(
                 return HomeViewModel(
                     repository,
                     clock,
-                    alarmPlanPreferences,
-                    notificationContext,
                     calculationSettings,
                     hijriAdjustment
                 ) as T

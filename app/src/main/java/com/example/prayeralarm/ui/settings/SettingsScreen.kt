@@ -5,12 +5,9 @@ import com.example.prayeralarm.R
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,6 +64,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,7 +75,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.example.prayeralarm.alarm.AlarmProblem
 import com.example.prayeralarm.alarm.CountdownNotificationService
+import com.example.prayeralarm.domain.calculator.HighLatitudeMethod
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
 import com.example.prayeralarm.domain.calendar.HijriDate
 import com.example.prayeralarm.data.preferences.ThemeMode
@@ -107,6 +110,7 @@ private fun notificationsAllowed(context: Context): Boolean =
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -118,8 +122,10 @@ fun SettingsScreen(
     val selectedLocation by viewModel.selectedLocation.collectAsState(initial = null)
     val calculationMethod by viewModel.calculationMethod.collectAsState(initial = PrayerCalculationMethod.DEFAULT)
     val madhab by viewModel.madhab.collectAsState(initial = Madhab.SHAFI)
+    val highLatitude by viewModel.highLatitude.collectAsState(initial = HighLatitudeMethod.DEFAULT)
     val hijriAdjustment by viewModel.hijriAdjustment.collectAsState(initial = 0)
     val themeMode by viewModel.themeMode.collectAsState(initial = ThemeMode.DARK)
+    val countdownEnabled by viewModel.countdownEnabled.collectAsState(initial = false)
     val planConfig by alarmPlanViewModel.config.collectAsState()
 
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -131,7 +137,7 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) {
         notificationsGranted = notificationsAllowed(context)
-        if (planConfig.enabled) {
+        if (countdownEnabled) {
             CountdownNotificationService.start(context)
         }
     }
@@ -151,31 +157,10 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val requestBatteryExemption = {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                Uri.parse("package:${context.packageName}")
-            )
-        )
-    }
-
-    val openExactAlarmPermission = {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                Uri.parse("package:${context.packageName}")
-            )
-        )
-    }
-
-    val openNotificationSettings = {
-        context.startActivity(
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            }
-        )
-    }
+    // openFix falls back to the app's details page on phones without these screens.
+    val requestBatteryExemption = { AlarmProblem.BATTERY_RESTRICTED.openFix(context) }
+    val openExactAlarmPermission = { AlarmProblem.EXACT_ALARMS_OFF.openFix(context) }
+    val openNotificationSettings = { AlarmProblem.NOTIFICATIONS_BLOCKED.openFix(context) }
 
     Column(
         modifier = modifier
@@ -297,10 +282,41 @@ fun SettingsScreen(
         SettingsCard {
             SettingsItem(icon = Icons.Default.WbSunny, title = stringResource(R.string.hanafi_asr),
                 subtitle = if (madhab == Madhab.HANAFI) "Shadow = 2× object height" else "Shadow = 1× object height") {
+                val hanafiLabel = stringResource(R.string.hanafi_asr)
                 Switch(checked = madhab == Madhab.HANAFI,
+                    modifier = Modifier.semantics { contentDescription = hanafiLabel },
                     onCheckedChange = { viewModel.setMadhab(if (it) Madhab.HANAFI else Madhab.SHAFI) },
                     colors = SwitchDefaults.colors(checkedThumbColor = NavyDark, checkedTrackColor = GoldPrimary,
                         uncheckedThumbColor = TextSecondary, uncheckedTrackColor = NavyCard, uncheckedBorderColor = NavyBorder))
+            }
+        }
+
+        SectionLabel(
+            stringResource(R.string.high_latitude),
+            stringResource(R.string.high_latitude_description)
+        )
+        SettingsCard {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HighLatitudeMethod.entries.forEach { method ->
+                    FilterChip(
+                        selected = method == highLatitude,
+                        onClick = { viewModel.setHighLatitude(method) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (method) {
+                                        HighLatitudeMethod.TWILIGHT_ANGLE -> R.string.high_latitude_angle
+                                        HighLatitudeMethod.SEVENTH_OF_THE_NIGHT -> R.string.high_latitude_seventh
+                                        HighLatitudeMethod.MIDDLE_OF_THE_NIGHT -> R.string.high_latitude_middle
+                                    }
+                                )
+                            )
+                        }
+                    )
+                }
             }
         }
 
@@ -348,8 +364,10 @@ fun SettingsScreen(
                     "Alarms are off. Turn on to schedule Fajr alarms."
                 }
             ) {
+                val alarmsLabel = stringResource(R.string.fajr_alarms)
                 Switch(
                     checked = planConfig.enabled,
+                    modifier = Modifier.semantics { contentDescription = alarmsLabel },
                     onCheckedChange = { enabled ->
                         alarmPlanViewModel.setEnabled(enabled)
                         if (enabled &&
@@ -418,6 +436,31 @@ fun SettingsScreen(
         // ---- Notifications ----
         SectionLabel(title = stringResource(R.string.notifications))
         SettingsCard {
+            val countdownLabel = stringResource(R.string.countdown_notification)
+            SettingsItem(
+                icon = Icons.Default.Notifications,
+                title = countdownLabel,
+                subtitle = stringResource(R.string.countdown_notification_description)
+            ) {
+                Switch(
+                    checked = countdownEnabled,
+                    modifier = Modifier.semantics { contentDescription = countdownLabel },
+                    onCheckedChange = { enabled ->
+                        viewModel.setCountdownEnabled(enabled)
+                        if (enabled && !notificationsGranted && Build.VERSION.SDK_INT >= 33) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = NavyDark,
+                        checkedTrackColor = GoldPrimary,
+                        uncheckedThumbColor = TextSecondary,
+                        uncheckedTrackColor = NavyCard,
+                        uncheckedBorderColor = NavyBorder
+                    )
+                )
+            }
+            ItemDivider()
             SettingsItem(
                 icon = if (notificationsGranted) Icons.Default.Notifications else Icons.Default.NotificationsOff,
                 title = stringResource(R.string.notifications)
@@ -525,7 +568,8 @@ private fun AdjustButton(symbol: String, description: String, enabled: Boolean, 
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         Text(
