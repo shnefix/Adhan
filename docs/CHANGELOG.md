@@ -8,6 +8,13 @@ All notable changes, fixes, and milestones across the 10 stages of the Adhan dev
 
 ---
 
+## [Release 1.4 (versionCode 6)] — 2026-12-16
+
+### Changed
+- New bottom bar: icons only, on a horizon line, with a gold sun that slides to the open tab. Screen readers still read the tab names.
+
+---
+
 ## [Release 1.3.1 (versionCode 5)] — 2026-12-16
 
 ### Changed
