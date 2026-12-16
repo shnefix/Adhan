@@ -8,6 +8,13 @@ All notable changes, fixes, and milestones across the 10 stages of the Adhan dev
 
 ---
 
+## [Release 1.3.1 (versionCode 5)] — 2026-12-16
+
+### Changed
+- The mosque has Tunisian details: arches and battlements along the wall, tile bands, minaret balconies and a framed double door.
+
+---
+
 ## [Release 1.3 (versionCode 4)] — 2026-12-16
 
 ### Changed
