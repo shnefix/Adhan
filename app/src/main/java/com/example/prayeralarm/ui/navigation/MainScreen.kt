@@ -54,6 +54,8 @@ import com.example.prayeralarm.ui.home.HomeScreen
 import com.example.prayeralarm.ui.home.HomeViewModel
 import com.example.prayeralarm.ui.locations.LocationsScreen
 import com.example.prayeralarm.ui.locations.LocationsViewModel
+import com.example.prayeralarm.ui.plan.MyDayScreen
+import com.example.prayeralarm.ui.plan.PlanViewModel
 import com.example.prayeralarm.ui.settings.SettingsScreen
 import com.example.prayeralarm.ui.settings.SettingsViewModel
 import com.example.prayeralarm.ui.theme.GoldPrimary
@@ -89,6 +91,9 @@ fun MainScreen() {
     )
     val settingsViewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.Factory(locationRepository, context.preferencesManager)
+    )
+    val planViewModel: PlanViewModel = viewModel(
+        factory = PlanViewModel.Factory(context.database.planDao())
     )
     viewModel<PrayerAlarmSchedulingViewModel>(
         factory = PrayerAlarmSchedulingViewModel.Factory(
@@ -133,6 +138,7 @@ fun MainScreen() {
 
     val screens = listOf(
         Screen.Home,
+        Screen.MyDay,
         Screen.Alarms,
         Screen.Settings
     )
@@ -168,6 +174,11 @@ fun MainScreen() {
                     // Only the worst one, so the screen still fits; the Alarms tab lists all.
                     alarmProblem = problems.firstOrNull { it != AlarmProblem.BATTERY_RESTRICTED }
                 )
+            }
+
+            composable(Screen.MyDay.route) {
+                val uiState by homeViewModel.uiState.collectAsState()
+                MyDayScreen(homeUiState = uiState, viewModel = planViewModel)
             }
 
             composable(Screen.Locations.route) {

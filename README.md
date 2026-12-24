@@ -31,13 +31,17 @@ Free and open source. No login, no subscription, no ads.
 <table>
   <tr>
     <td align="center"><img src="docs/images/screenshot-home.png" width="220" alt="The next prayer above a mosque, and the five prayers on a curve that fills with gold"><br><sub>Today's times and countdown</sub></td>
+    <td align="center"><img src="docs/images/screenshot-myday.png" width="220" alt="Tasks on a timeline of the five prayers that fills with gold"><br><sub>Your day around the prayers</sub></td>
+    <td align="center"><img src="docs/images/screenshot-goals.png" width="220" alt="Topics as circles, and the goals of the English topic with their progress"><br><sub>Goals by topic</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/images/screenshot-alarms.png" width="220" alt="Fajr alarm settings"><br><sub>Fajr alarms</sub></td>
     <td align="center"><img src="docs/images/screenshot-settings.png" width="220" alt="Settings: location, calculation method, Asr"><br><sub>Settings</sub></td>
+    <td align="center"><img src="docs/images/screenshot-light.png" width="220" alt="The home screen in the light theme"><br><sub>Light theme</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/screenshot-locations.png" width="220" alt="Saved locations list"><br><sub>Saved locations</sub></td>
     <td align="center"><img src="docs/images/screenshot-adjust.png" width="220" alt="Adjusting each prayer by a few minutes"><br><sub>Fine-tune times to your mosque</sub></td>
-    <td align="center"><img src="docs/images/screenshot-light.png" width="220" alt="The home screen in the light theme"><br><sub>Light theme</sub></td>
   </tr>
 </table>
 
@@ -60,12 +64,17 @@ Free and open source. No login, no subscription, no ads.
   timetable. A live preview shows today's times while you edit.
 - **Fajr alarms**: wake up before Fajr, for Qiyam al-Layl, or with a series of alarms around
   Fajr. They use exact alarms and come back after a restart.
+- **My day**: your tasks on a timeline of the five prayers. An open task stays until you do it,
+  and daily or weekly ones come back by themselves. A red line shows when 7 hours are left until Fajr.
+- **Goals by topic** (Machine learning, Life, Religious and English to start with; change them or add
+  your own). Each goal puts its next step before or after the prayer you choose, every
+  day or every week, until you reach it.
 - **Works everywhere,** including far north and south: when the sun doesn't rise or set,
   times follow the nearest latitude where it does.
 
 ## Install
 
-1. Download the latest `Adhan-<version>.apk` (for example `Adhan-1.4.apk`) from the
+1. Download the latest `Adhan-<version>.apk` (for example `Adhan-1.5.apk`) from the
    [Releases page](https://github.com/shnefix/Adhan/releases).
 2. Open it on your phone. If asked, allow your browser or file manager to "install unknown apps".
 3. Open **Adhan**, pick or add your location, and turn on Fajr alarms if you want them.
@@ -82,7 +91,8 @@ Requires Android 8.0 or newer. Dark theme by default, with System and Light opti
 | Collects or shares data | No |
 | Uses location | Only when you tap "Use my current location" (once, approximate is enough) |
 
-Everything you save (locations, alarm settings) stays on your phone.
+Everything you save (locations, alarm settings, tasks and goals) stays on your phone. If Android's own
+backup is turned on, it also includes your locations, tasks and goals.
 
 ## Build from source
 
@@ -122,7 +132,7 @@ app/src/main/java/com/example/prayeralarm/
   domain/       prayer time calculation, alarm planning, models
   data/         Room database, DataStore preferences, repositories, location lookup
   alarm/        AlarmManager scheduling, ringing service, notifications, boot recovery
-  ui/           Jetpack Compose screens (home, locations, alarms, settings)
+  ui/           Jetpack Compose screens (home, my day and goals, locations, alarms, settings)
 app/schemas/    exported Room schemas, one JSON file per database version (commit these)
 docs/           detailed documentation, start at docs/README.md
 ```

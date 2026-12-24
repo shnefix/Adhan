@@ -27,7 +27,8 @@ data class AppPalette(
     val textSecondary: Color,
     val textTertiary: Color,
     val greenActive: Color,
-    val greenActiveContainer: Color
+    val greenActiveContainer: Color,
+    val redLine: Color
 )
 
 val DarkPalette = AppPalette(
@@ -46,7 +47,8 @@ val DarkPalette = AppPalette(
     textSecondary = Color(0xFFA9B3CE),
     textTertiary = Color(0xFF8E9AB8),
     greenActive = Color(0xFF8FE3CC),
-    greenActiveContainer = Color(0xFF163B36)
+    greenActiveContainer = Color(0xFF163B36),
+    redLine = Color(0xFFFF5A52)
 )
 
 val LightPalette = AppPalette(
@@ -65,7 +67,8 @@ val LightPalette = AppPalette(
     textSecondary = Color(0xFF4A5472),
     textTertiary = Color(0xFF6A7390),
     greenActive = Color(0xFF0B7A5E),
-    greenActiveContainer = Color(0xFFCDEFE4)
+    greenActiveContainer = Color(0xFFCDEFE4),
+    redLine = Color(0xFFC62828)
 )
 
 val LocalAppPalette = staticCompositionLocalOf { DarkPalette }
@@ -89,3 +92,5 @@ val TextTertiary: Color @Composable @ReadOnlyComposable get() = LocalAppPalette.
 
 val GreenActive: Color @Composable @ReadOnlyComposable get() = LocalAppPalette.current.greenActive
 val GreenActiveContainer: Color @Composable @ReadOnlyComposable get() = LocalAppPalette.current.greenActiveContainer
+
+val RedLine: Color @Composable @ReadOnlyComposable get() = LocalAppPalette.current.redLine

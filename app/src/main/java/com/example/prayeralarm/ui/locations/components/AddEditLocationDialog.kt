@@ -21,7 +21,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,9 +41,9 @@ import com.example.prayeralarm.domain.model.PrayerTimeAdjustments
 import com.example.prayeralarm.domain.model.PrayerType
 import com.example.prayeralarm.domain.model.SavedLocation
 import com.example.prayeralarm.ui.components.AppDialog
+import com.example.prayeralarm.ui.components.dialogTextFieldColors
 import com.example.prayeralarm.ui.locations.LocationFormInput
 import com.example.prayeralarm.ui.theme.GoldPrimary
-import com.example.prayeralarm.ui.theme.NavyBorder
 import com.example.prayeralarm.ui.theme.OnGold
 import com.example.prayeralarm.ui.theme.TextPrimary
 import com.example.prayeralarm.ui.theme.TextSecondary
@@ -469,15 +468,3 @@ fun DeleteConfirmationDialog(
         )
     }
 }
-
-@Composable
-private fun dialogTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = GoldPrimary,
-    unfocusedBorderColor = NavyBorder,
-    focusedLabelColor = GoldPrimary,
-    unfocusedLabelColor = TextSecondary,
-    focusedTextColor = TextPrimary,
-    unfocusedTextColor = TextPrimary,
-    cursorColor = GoldPrimary,
-    errorBorderColor = MaterialTheme.colorScheme.error
-)

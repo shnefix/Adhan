@@ -4,33 +4,26 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Sunrise: half sun on the horizon, five rays, a second line below.
+    <!-- Sunrise in the app's gold: half sun on the horizon, three thick rays, a second line below.
          Everything stays inside the 66dp adaptive-icon safe circle centred at (54,54),
          so no launcher mask (circle, squircle, teardrop) clips the rays. -->
 
-    <!-- Rays, radial from the sun centre (54,66) at 0°, ±30° and ±60° from vertical -->
-    <path
-        android:pathData="M54,41.25 L54,32.25 M66.38,44.57 L70.88,36.77 M41.62,44.57 L37.12,36.77 M75.43,53.63 L83.23,49.13 M32.57,53.63 L24.77,49.13"
-        android:strokeColor="#66D6AC"
-        android:strokeLineCap="round"
-        android:strokeWidth="3.6" />
-
     <!-- Half sun -->
     <path
-        android:fillColor="#F4B24F"
-        android:pathData="M34,66 A20,20 0 0 1 74,66 Z" />
+        android:fillColor="#E8B964"
+        android:pathData="M36,64 A18,18 0 0 1 72,64 Z" />
 
-    <!-- Horizon -->
+    <!-- Horizon, and the rays at 0° and ±45° from vertical -->
     <path
-        android:pathData="M25.5,66.2 L82.5,66.2"
-        android:strokeColor="#F4B24F"
+        android:pathData="M28,64 L80,64 M54,38 L54,30 M72.4,45.6 L78,40 M35.6,45.6 L30,40"
+        android:strokeColor="#E8B964"
         android:strokeLineCap="round"
-        android:strokeWidth="3.6" />
+        android:strokeWidth="5" />
 
     <!-- Line below the horizon -->
     <path
-        android:pathData="M33,76.5 L75,76.5"
-        android:strokeColor="#66D6AC"
+        android:pathData="M40,75.5 L68,75.5"
+        android:strokeColor="#A9B3CE"
         android:strokeLineCap="round"
-        android:strokeWidth="3.6" />
+        android:strokeWidth="5" />
 </vector>

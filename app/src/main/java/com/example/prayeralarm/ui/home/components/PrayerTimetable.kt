@@ -172,7 +172,7 @@ private fun columnText(size: TextUnit): TextUnit {
 
 /** The sun through the day, and the moon for Isha. */
 @Composable
-private fun PrayerIcon(type: PrayerType, color: Color, modifier: Modifier) {
+internal fun PrayerIcon(type: PrayerType, color: Color, modifier: Modifier) {
     Canvas(modifier) {
         val u = size.width / 24
         fun at(x: Float, y: Float) = Offset(x * u, y * u)
@@ -246,9 +246,13 @@ internal fun filledCurve(
     val next = timetable.indexOfFirst { it.isNextPrayer }
     if (next == -1) return if (isPastAllPrayers) 1f else 0f
     if (next == 0) return 0f
+    val from = columnCentre(next - 1, timetable.size)
+    return from + (columnCentre(next, timetable.size) - from) * shareToNext(timetable, next, remainingSeconds)
+}
+
+/** How much of the time between the previous prayer and the one at index [next] has passed, from 0 to 1. */
+internal fun shareToNext(timetable: List<PrayerScheduleItem>, next: Int, remainingSeconds: Long): Float {
     // In northern summers Isha can fall after midnight.
     val between = Duration.between(timetable[next - 1].time, timetable[next].time).seconds.mod(86_400L)
-    val passed = if (between == 0L) 1f else (1f - remainingSeconds.toFloat() / between).coerceIn(0f, 1f)
-    val from = columnCentre(next - 1, timetable.size)
-    return from + (columnCentre(next, timetable.size) - from) * passed
+    return if (between == 0L) 1f else (1f - remainingSeconds.toFloat() / between).coerceIn(0f, 1f)
 }

@@ -8,6 +8,20 @@ All notable changes, fixes, and milestones across the 10 stages of the Adhan dev
 
 ---
 
+## [Release 1.5 (versionCode 7)] — 2026-12-24
+
+### Added
+- **My day** tab: a timeline of the five prayers that fills with gold as the day passes, with your tasks between them. Tap the circle to tick a task, tap its text to rename, move or delete it. An open task stays until it is done; a done one is gone the next day.
+- Tasks can repeat every day, or every week on the weekdays you pick, and can come before a prayer as well as after it. The day starts with a "Before Fajr" part. Brushing teeth, before Fajr and before Isha, is there from the start as a daily task.
+- A red line at the end of the day, at the time when only 7 hours are left until Fajr. When that is before Isha, the line comes right after Isha.
+- **Goals by topic**, on the other side of the same tab. Topics start as Machine learning, Life, Religious and English, and can be renamed, deleted or added. A goal counts up to a target, and its next step shows up in the day after the prayer you choose until the goal is reached. A goal can repeat every day or on chosen weekdays. Ticking the step adds one, once a day; "Done so far" can be corrected by hand.
+- Database version 5 (`MIGRATION_3_4`, `MIGRATION_4_5`) with `topics`, `goals` and `tasks`. They are part of Android's backup, like the saved locations.
+
+### Changed
+- New logo in the app's navy and gold: the same sunrise with three thick rays, clearer at small sizes.
+
+---
+
 ## [Release 1.4 (versionCode 6)] — 2026-12-16
 
 ### Changed

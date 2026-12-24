@@ -24,7 +24,8 @@ adhan/
 │   │   │   │   │   ├── local/
 │   │   │   │   │   │   ├── PrayerAlarmDatabase.kt # Room database definition
 │   │   │   │   │   │   ├── dao/
-│   │   │   │   │   │   │   └── LocationDao.kt     # Room DAO with Flow & suspend CRUD
+│   │   │   │   │   │   │   ├── LocationDao.kt     # Room DAO with Flow & suspend CRUD
+│   │   │   │   │   │   │   └── PlanDao.kt         # Topics, goals and tasks
 │   │   │   │   │   │   └── entity/
 │   │   │   │   │   │       └── LocationEntity.kt  # Room SQLite table mapping
 │   │   │   │   │   ├── preferences/

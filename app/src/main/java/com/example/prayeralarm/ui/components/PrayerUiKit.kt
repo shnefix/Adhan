@@ -31,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
@@ -353,6 +354,18 @@ fun AppDialog(
         dismissButton = if (confirmButton != null) close else null
     )
 }
+
+@Composable
+fun dialogTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = GoldPrimary,
+    unfocusedBorderColor = NavyBorder,
+    focusedLabelColor = GoldPrimary,
+    unfocusedLabelColor = TextSecondary,
+    focusedTextColor = TextPrimary,
+    unfocusedTextColor = TextPrimary,
+    cursorColor = GoldPrimary,
+    errorBorderColor = MaterialTheme.colorScheme.error
+)
 
 data class Choice<T>(val value: T, val label: String, val detail: String? = null)
 

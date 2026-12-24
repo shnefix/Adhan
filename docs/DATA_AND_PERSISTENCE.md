@@ -7,7 +7,7 @@ Adhan is designed to work 100% offline without cloud accounts (location lookup a
 ## 1. Storage Architecture Overview
 
 The application utilizes two distinct persistence mechanisms:
-1. **Room Database (SQLite)**: For structured, relational, queryable data (saved locations with coordinates, and upcoming custom alarm plans).
+1. **Room Database (SQLite)**: For structured, relational, queryable data (saved locations with coordinates, and the topics, goals and tasks of the "My day" tab).
 2. **DataStore Preferences**: For lightweight key-value application settings (active location ID selection, persistent notification toggle, prayer notification flags).
 
 ```
@@ -178,3 +178,23 @@ the authoritative `StateFlow<AlarmPlanConfig>` and persists only positive
 count/interval values. The Compose screen renders that flow and sends actions
 back to the ViewModel rather than keeping the durable settings in `remember`
 state.
+
+## 8. Topics, goals and tasks
+
+Database version 4 added three tables, read and written through `PlanDao`:
+
+- `topics`: a name and an icon. `seedTopics` adds four starter topics once, from the
+  `onCreate` callback on a new install and from `MIGRATION_3_4` on an update, so a starter
+  topic that the user deletes does not come back.
+- `goals`: progress, target and the prayer its step comes after. Deleting a topic deletes its
+  goals (`ON DELETE CASCADE`), so topics are saved with `@Upsert`: `REPLACE` would delete the
+  row first and take the goals with it.
+- `tasks`: `done_on` is the epoch day it was last ticked, or NULL. `seedDailyTasks` adds the two
+  "Brush teeth" tasks once, the same way as the starter topics.
+
+Version 5 adds two columns to `goals` and `tasks`: `is_before` (before the prayer instead of after
+it) and `days`, the weekdays it repeats on as bits from Monday (1) to Sunday (64). 127 is every
+day, and 0 is a one-off task.
+
+Nothing runs at midnight. `last_done_on` and `done_on` are compared with today's date in the
+active location, so yesterday's ticks clear by themselves.

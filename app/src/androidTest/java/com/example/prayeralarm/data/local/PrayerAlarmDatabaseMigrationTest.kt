@@ -5,14 +5,18 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.prayeralarm.data.local.entity.GoalEntity
+import com.example.prayeralarm.data.local.entity.RepeatDays
 import com.example.prayeralarm.data.local.entity.toDomain
 import com.example.prayeralarm.domain.calculator.PrayerCalculationMethod
 import com.example.prayeralarm.domain.model.PrayerTimeAdjustments
+import com.example.prayeralarm.domain.model.PrayerType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,11 +56,17 @@ class PrayerAlarmDatabaseMigrationTest {
     private fun openCurrent(): PrayerAlarmDatabase = Room.databaseBuilder(
         context, PrayerAlarmDatabase::class.java, dbName
     )
-        .addMigrations(PrayerAlarmDatabase.MIGRATION_1_2, PrayerAlarmDatabase.MIGRATION_2_3)
+        .addMigrations(
+            PrayerAlarmDatabase.MIGRATION_1_2,
+            PrayerAlarmDatabase.MIGRATION_2_3,
+            PrayerAlarmDatabase.MIGRATION_3_4,
+            PrayerAlarmDatabase.MIGRATION_4_5
+        )
+        .addCallback(PrayerAlarmDatabase.SEED_PLAN_ON_CREATE)
         .build()
 
     @Test
-    fun migrate2To3_keepsLocationsWithNoAdjustmentsAndNoMethodOverride() = runBlocking {
+    fun migrate2ToCurrent_keepsLocationsWithNoAdjustmentsAndNoMethodOverride() = runBlocking {
         createLegacyDatabase(2) {
             execSQL(
                 "INSERT INTO saved_locations (name, latitude, longitude, timezone_id) " +
@@ -74,7 +84,7 @@ class PrayerAlarmDatabaseMigrationTest {
     }
 
     @Test
-    fun migrate1To3_seedsDefaultsAndNewColumnsRoundTrip() = runBlocking {
+    fun migrate1ToCurrent_seedsDefaultsAndNewColumnsRoundTrip() = runBlocking {
         createLegacyDatabase(1)
 
         val db = openCurrent()
@@ -90,5 +100,43 @@ class PrayerAlarmDatabaseMigrationTest {
 
         assertEquals(PrayerTimeAdjustments(fajr = 2, isha = -3), reloaded.adjustments)
         assertEquals(PrayerCalculationMethod.EGYPTIAN, reloaded.calculationMethod)
+    }
+
+    @Test
+    fun migrateToCurrent_addsStarterPlanOnce() = runBlocking {
+        createLegacyDatabase(2)
+        assertStarterPlan()
+        // Opening it again must not add them a second time.
+        assertStarterPlan()
+    }
+
+    @Test
+    fun newInstall_hasTheSameStarterPlan() = runBlocking { assertStarterPlan() }
+
+    private suspend fun assertStarterPlan() {
+        val db = openCurrent()
+        val names = db.planDao().getTopics().first().map { it.name }
+        val tasks = db.planDao().getTasks().first()
+        db.close()
+        assertEquals(listOf(PrayerType.FAJR, PrayerType.ISHA), tasks.map { it.prayer })
+        assertTrue(tasks.all { it.isBefore && it.days == RepeatDays.EVERY_DAY && it.doneOn == null })
+        assertEquals(listOf("Machine learning", "Life", "Religious", "English"), names)
+    }
+
+    @Test
+    fun editingATopicKeepsItsGoals_deletingItDeletesThem() = runBlocking {
+        val db = openCurrent()
+        val dao = db.planDao()
+        val topic = dao.getTopics().first().last()
+        dao.saveGoal(GoalEntity(topicId = topic.id, title = "Finish the course", target = 10, prayer = PrayerType.ISHA))
+
+        dao.saveTopic(topic.copy(name = "English B2"))
+        val kept = dao.getGoals().first().single()
+        assertEquals(PrayerType.ISHA, kept.prayer)
+
+        dao.deleteTopic(topic)
+        val left = dao.getGoals().first()
+        db.close()
+        assertEquals(emptyList<GoalEntity>(), left)
     }
 }
